@@ -3,305 +3,91 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ASCII Crystal Engine — 12-Way Folded Snowflake</title>
+  <title>Diamond Ring</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%;
       height: 100%;
-      background: #03060c;
-      color: #d7e7f8;
+      background: #000;
       overflow: hidden;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      user-select: none;
-    }
-
-    canvas#stage {
-      display: block;
-      width: 100vw;
-      height: 100vh;
-      cursor: crosshair;
-    }
-
-    .hud-tl {
-      position: fixed;
-      top: 16px;
-      left: 18px;
-      font-size: 12px;
-      line-height: 1.65;
-      color: rgba(186, 218, 245, 0.78);
-      pointer-events: none;
-      text-shadow: 0 0 10px rgba(80, 175, 255, 0.3);
-      transition: opacity 0.25s ease;
-    }
-
-    .hud-tl strong {
-      color: #eef7ff;
-      font-weight: 600;
-    }
-
-    .hud-tr {
-      position: fixed;
-      top: 16px;
-      right: 18px;
-      font-size: 12px;
-      color: #7ee3ff;
-      text-align: right;
-      line-height: 1.6;
-      pointer-events: none;
-      text-shadow: 0 0 12px rgba(100, 215, 255, 0.45);
-      transition: opacity 0.25s ease;
-    }
-
-    .dock {
-      position: fixed;
-      left: 50%;
-      bottom: 16px;
-      transform: translateX(-50%);
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: center;
-      gap: 8px 12px;
-      max-width: calc(100vw - 24px);
-      padding: 10px 14px;
-      background: rgba(6, 12, 22, 0.78);
-      border: 1px solid rgba(135, 205, 255, 0.2);
-      border-radius: 12px;
-      backdrop-filter: blur(10px);
-      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.55);
-      font-size: 11.5px;
-      transition: opacity 0.25s ease, transform 0.25s ease;
     }
-
-    .hidden-ui .dock {
-      opacity: 0;
-      pointer-events: none;
-      transform: translate(-50%, 16px);
-    }
-
-    .hidden-ui .hud-tl,
-    .hidden-ui .hud-tr {
-      opacity: 0.2;
-    }
-
-    .group {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .divider {
-      width: 1px;
-      height: 18px;
-      background: rgba(155, 205, 255, 0.18);
-    }
-
-    select, button {
-      background: rgba(130, 195, 255, 0.1);
-      color: #e4f2ff;
-      border: 1px solid rgba(135, 205, 255, 0.24);
-      border-radius: 6px;
-      padding: 4px 8px;
-      font: inherit;
-      cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease;
-    }
-
-    select option {
-      background: #091322;
-      color: #e4f2ff;
-    }
-
-    button:hover, select:hover {
-      background: rgba(130, 195, 255, 0.2);
-      border-color: rgba(165, 225, 255, 0.45);
-    }
-
-    button.active {
-      background: rgba(105, 215, 255, 0.26);
-      border-color: #7ee3ff;
-      color: #ffffff;
-      box-shadow: 0 0 10px rgba(105, 215, 255, 0.3);
-    }
-
-    button.gold.active {
-      background: rgba(255, 195, 85, 0.26);
-      border-color: #ffd06b;
-      color: #fff6dc;
-      box-shadow: 0 0 12px rgba(255, 195, 85, 0.35);
-    }
-
-    label.slider {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      color: #b7d2eb;
-      white-space: nowrap;
-    }
-
-    input[type="range"] {
-      width: 66px;
-      accent-color: #7ee3ff;
-      cursor: pointer;
-    }
-
-    .hint {
-      position: fixed;
-      bottom: 6px;
-      right: 12px;
-      font-size: 10px;
-      color: rgba(150, 185, 220, 0.45);
-      pointer-events: none;
-    }
-
-    @media (max-width: 780px) {
-      .divider { display: none; }
-      .dock { padding: 8px 10px; gap: 6px 8px; font-size: 11px; }
-      input[type="range"] { width: 54px; }
+    canvas {
+      display: block;
+      max-width: 100vw;
+      max-height: 100vh;
+      width: auto;
+      height: auto;
+      background: #000;
     }
   </style>
 </head>
 <body>
   <canvas id="stage"></canvas>
-
-  <div class="hud-tl" id="hudLeft">
-    <strong>ASCII CRYSTAL ENGINE</strong> · 1 slice folded 12 ways<br />
-    <span id="hudMeta">growth 0% · branches 0 · twigs 0 · rime 0</span><br />
-    <span id="hudSub">click crystal for prism pulse · H hide UI</span>
-  </div>
-
-  <div class="hud-tr" id="hudRight">
-    ● t 00.00s<br />
-    <span id="hudFps">60 fps</span>
-  </div>
-
-  <div class="dock" aria-label="Snowflake Controls">
-    <div class="group">
-      <select id="presetSelect" title="Crystal Morphology">
-        <option value="dendrite">Stellar Dendrite</option>
-        <option value="fern">Fernlike Stellar</option>
-        <option value="plate">Sectored Plate</option>
-        <option value="challenge45">45° Challenge</option>
-        <option value="web">Endless Web (Unclipped)</option>
-      </select>
-      <select id="paletteSelect" title="Ice Color Palette">
-        <option value="glacial">Glacial Ice</option>
-        <option value="aurora">Aurora Frost</option>
-        <option value="rose">Rose Quartz</option>
-        <option value="starlight">Golden Starlight</option>
-        <option value="prism">Prismatic Crystal</option>
-      </select>
-    </div>
-
-    <div class="divider"></div>
-
-    <div class="group">
-      <label class="slider">Arms <input id="slArms" type="range" min="4" max="12" step="1" value="6" /><span id="valArms">6</span></label>
-      <label class="slider">Angle <input id="slAngle" type="range" min="30" max="75" step="1" value="60" /><span id="valAngle">60°</span></label>
-      <label class="slider">Sides <input id="slSides" type="range" min="0" max="9" step="1" value="7" /><span id="valSides">7</span></label>
-      <label class="slider">Detail <input id="slDetail" type="range" min="1" max="3" step="1" value="3" /><span id="valDetail">3</span></label>
-    </div>
-
-    <div class="divider"></div>
-
-    <div class="group">
-      <button id="btnSlice" class="gold" title="Highlight the single folded slice">30° Slice</button>
-      <button id="btnAudio" title="Procedural glass-harp crystal chimes">Sound: Off</button>
-      <button id="btnReplay" title="Regrow crystal (R)">Regrow</button>
-      <button id="btnPause" title="Pause / Resume (Space)">Pause</button>
-      <button id="btnSave" title="Save PNG screenshot (S)">Save</button>
-    </div>
-  </div>
-
-  <div class="hint">Space pause · R regrow · H toggle UI · Click for glint wave</div>
-
   <script>
     (() => {
       const TAU = Math.PI * 2;
-      const DEG = Math.PI / 180;
+      const LOOP = 20.0;
+      const BUILD = 3.2;
+      const TURN = 12.000222;
+      const FLOOR = -0.780222;
+      const DRAW_START = 0.3;
+      const DRAW_END = 5.6;
 
-      // 5 character density tiers from faint frost to dense crystal core
-      const LEVELS = [
-        ".,'`",
-        ":;-~^",
-        "il1!/\\|()",
-        "rtfjcvxz=+*<>",
-        "aeoun0#%&8B$Q@"
+      const POOLS = ["1il!;:", "rtfjcvxz=+", "aeoun0{}[]<>", "08B$#&%Q"];
+      const CHARS = " .,:~+*^01|/\\-_#()x" + POOLS.join("");
+      const AT = {};
+      for (let i = 0; i < CHARS.length; i++) AT[CHARS[i]] = i;
+      const FILL = POOLS.map((p) => {
+        const row = new Int32Array(12);
+        for (let k = 0; k < 12; k++) row[k] = AT[p[k % p.length]];
+        return row;
+      });
+
+      const BAND = 0;
+      const PRONG = 1;
+      const GEM = 2;
+      const GLINT = 3;
+      const FIRE_R = 4;
+      const FIRE_B = 5;
+      const FIRE_G = 6;
+      const DUST = 7;
+      const REFL = 8;
+      const STAR = 9;
+
+      const COLORS = [
+        [214, 220, 232],
+        [232, 236, 244],
+        [226, 238, 255],
+        [255, 255, 255],
+        [255, 170, 200],
+        [160, 210, 255],
+        [255, 230, 160],
+        [255, 214, 140],
+        [150, 150, 165],
+        [120, 120, 140]
       ];
 
-      // Color palettes: [stop, r, g, b]
-      const PALETTES = {
-        glacial: [
-          [0.00,  10,  28,  66],
-          [0.28,  26,  92, 175],
-          [0.58,  78, 198, 245],
-          [0.82, 185, 238, 255],
-          [1.00, 252, 255, 255]
-        ],
-        aurora: [
-          [0.00,  12,  34,  58],
-          [0.26,  24, 152, 148],
-          [0.56,  86, 238, 188],
-          [0.80, 184, 165, 255],
-          [1.00, 246, 255, 252]
-        ],
-        rose: [
-          [0.00,  46,  14,  48],
-          [0.28, 138,  48, 128],
-          [0.58, 234, 118, 188],
-          [0.82, 255, 202, 234],
-          [1.00, 255, 248, 254]
-        ],
-        starlight: [
-          [0.00,  42,  24,  10],
-          [0.28, 148,  84,  24],
-          [0.58, 240, 178,  68],
-          [0.82, 255, 232, 165],
-          [1.00, 255, 253, 242]
-        ],
-        prism: [
-          [0.00,  22,  26,  78],
-          [0.26,  84,  76, 224],
-          [0.54,  68, 214, 248],
-          [0.78, 248, 168, 235],
-          [1.00, 255, 255, 255]
-        ]
+      const CW = 6;
+      const CH = 9;
+      const FONT_PX = 10;
+      const W = 1080;
+      const H = 960;
+      const COLS = Math.floor(W / CW);
+      const ROWS = Math.floor(H / CH);
+      const TOTAL = COLS * ROWS;
+      const ASPECT = (COLS * CW) / (ROWS * CH);
+      const TRAIL = 0.5;
+
+      const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+      const smooth = (x) => {
+        const t = clamp(x, 0, 1);
+        return t * t * (3 - 2 * t);
       };
 
-      // Morphology presets
-      const PRESETS = {
-        dendrite:    { arms: 6, angle: 60, sides: 7, detail: 3, plates: 0.35, unclipped: false, reach: 1.16, grow: 15.0 },
-        fern:        { arms: 6, angle: 60, sides: 9, detail: 3, plates: 0.15, unclipped: false, reach: 1.22, grow: 16.5 },
-        plate:       { arms: 6, angle: 60, sides: 5, detail: 2, plates: 0.95, unclipped: false, reach: 1.08, grow: 13.0 },
-        challenge45: { arms: 6, angle: 45, sides: 7, detail: 3, plates: 0.30, unclipped: false, reach: 1.16, grow: 14.0 },
-        web:         { arms: 6, angle: 60, sides: 6, detail: 2, plates: 0.25, unclipped: true,  reach: 1.12, grow: 12.0 }
-      };
-
-      const cfg = {
-        ...PRESETS.dendrite,
-        palette: "glacial",
-        spinSpeed: 0.10,
-        showSlice: false,
-        audioOn: false
-      };
-
-      // ---- DOM & Canvases
-      const stage = document.getElementById("stage");
-      const ctx = stage.getContext("2d");
-
-      const sharpCanvas = document.createElement("canvas");
-      const sharpCtx = sharpCanvas.getContext("2d");
-
-      const glowA = document.createElement("canvas");
-      const glowACtx = glowA.getContext("2d");
-      const glowB = document.createElement("canvas");
-      const glowBCtx = glowB.getContext("2d");
-
-      const hudMeta = document.getElementById("hudMeta");
-      const hudRight = document.getElementById("hudRight");
-
-      // Deterministic PRNG so snowflakes & dust remain crisp and reproducible
       function mulberry32(seed) {
         let a = seed >>> 0;
         return () => {
@@ -313,734 +99,726 @@
         };
       }
 
-      const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
-      const smooth = (x) => {
-        const t = clamp(x, 0, 1);
-        return t * t * (3 - 2 * t);
-      };
-      const modPos = (a, m) => ((a % m) + m) % m;
+      function cross3(a, b) {
+        return [
+          a[1] * b[2] - a[2] * b[1],
+          a[2] * b[0] - a[0] * b[2],
+          a[0] * b[1] - a[1] * b[0]
+        ];
+      }
 
-      // Precompute 64-entry CSS color LUT for zero per-frame string churn
-      let mainLUT = new Array(64);
-      let goldLUT = new Array(64);
-      let prismLUT = new Array(64);
+      function norm3(v) {
+        const m = Math.hypot(v[0], v[1], v[2]) || 1;
+        return [v[0] / m, v[1] / m, v[2] / m];
+      }
 
-      function sampleStops(stops, x) {
-        const t = clamp(x, 0, 1);
-        for (let i = 1; i < stops.length; i++) {
-          if (t <= stops[i][0]) {
-            const [t0, r0, g0, b0] = stops[i - 1];
-            const [t1, r1, g1, b1] = stops[i];
-            const f = (t - t0) / Math.max(t1 - t0, 1e-6);
-            return [
-              Math.round(r0 + (r1 - r0) * f),
-              Math.round(g0 + (g1 - g0) * f),
-              Math.round(b0 + (b1 - b0) * f)
-            ];
+      const R_BAND = 0.55;
+      const TUBE = 0.065;
+      const GIRDLE_Y = 0.88;
+      const GIRDLE_R = 0.25;
+      const TABLE_Y = 1.00;
+      const TABLE_R = 0.135;
+      const CULET_Y = 0.66;
+
+      const ringPList = [];
+      const ringNList = [];
+      const ringPartList = [];
+      const ringKindList = [];
+      const gemFList = [];
+
+      function pushVertex(px, py, pz, nx, ny, nz, part, kind, gemF) {
+        ringPList.push(px, py, pz);
+        ringNList.push(nx, ny, nz);
+        ringPartList.push(part);
+        ringKindList.push(kind);
+        gemFList.push(gemF);
+      }
+
+      {
+        const na = 520;
+        const nb = 44;
+        for (let ib = 0; ib < nb; ib++) {
+          const b = (TAU * ib) / nb;
+          const cb = Math.cos(b);
+          const sb = Math.sin(b);
+          for (let ia = 0; ia < na; ia++) {
+            const a = (TAU * ia) / na;
+            const ca = Math.cos(a);
+            const sa = Math.sin(a);
+            const sClamp = clamp(sa, 0, 1);
+            const rr = TUBE * (1 - 0.350222 * Math.pow(sClamp, 6));
+            const nx = ca * cb;
+            const ny = sa * cb;
+            const nz = sb;
+            const nm = Math.hypot(nx, ny, nz) || 1;
+            const px = ca * R_BAND + nx * rr;
+            const py = sa * R_BAND + ny * rr;
+            const pz = nz * rr * 1.5;
+            pushVertex(px, py, pz, nx / nm, ny / nm, nz / nm, 0, BAND, 0);
           }
         }
-        const last = stops[stops.length - 1];
-        return [last[1], last[2], last[3]];
       }
 
-      function rebuildPalettes() {
-        const stops = PALETTES[cfg.palette] || PALETTES.glacial;
-        const goldStops = [
-          [0.00,  55,  32,   8],
-          [0.35, 195, 118,  26],
-          [0.70, 255, 206,  92],
-          [1.00, 255, 252, 232]
-        ];
-        const prismStops = [
-          [0.00,  40, 120, 255],
-          [0.35, 145, 245, 255],
-          [0.68, 255, 178, 242],
-          [1.00, 255, 255, 255]
-        ];
-        for (let i = 0; i < 64; i++) {
-          const u = i / 63;
-          const [r, g, b] = sampleStops(stops, u);
-          mainLUT[i] = `rgb(${r},${g},${b})`;
-          const [gr, gg, gb] = sampleStops(goldStops, u);
-          goldLUT[i] = `rgb(${gr},${gg},${gb})`;
-          const [pr, pg, pb] = sampleStops(prismStops, u);
-          prismLUT[i] = `rgb(${pr},${pg},${pb})`;
+      {
+        for (let i = 0; i < 4; i++) {
+          const a = (TAU * (i + 0.5)) / 4;
+          const bx = 0.08 * Math.cos(a);
+          const by = R_BAND + 0.02;
+          const bz = 0.08 * Math.sin(a);
+          const tx = (GIRDLE_R + 0.015) * Math.cos(a);
+          const ty = TABLE_Y - 0.03;
+          const tz = (GIRDLE_R + 0.015) * Math.sin(a);
+          const dx = tx - bx;
+          const dy = ty - by;
+          const dz = tz - bz;
+          const d = norm3([dx, dy, dz]);
+          const s = norm3(cross3(d, [0, 0, 1]));
+          const w = cross3(s, d);
+          for (let ip = 0; ip < 12; ip++) {
+            const phi = (TAU * ip) / 12;
+            const cp = Math.cos(phi);
+            const sp = Math.sin(phi);
+            const nx = cp * s[0] + sp * w[0];
+            const ny = cp * s[1] + sp * w[1];
+            const nz = cp * s[2] + sp * w[2];
+            for (let iu = 0; iu < 40; iu++) {
+              const u = iu / 39;
+              const px = bx + u * dx + nx * 0.022;
+              const py = by + u * dy + ny * 0.022;
+              const pz = bz + u * dz + nz * 0.022;
+              pushVertex(px, py, pz, nx, ny, nz, 1, PRONG, 0);
+            }
+          }
         }
       }
-      rebuildPalettes();
 
-      // ---- Optional Web Audio Procedural Crystal Chimes
-      let audioCtx = null;
-      const CHIME_SCALE = [523.25, 587.33, 659.25, 739.99, 783.99, 987.77, 1046.5, 1174.66, 1318.5];
-
-      function playChime(noteIdx, volume = 0.055, decay = 1.6) {
-        if (!cfg.audioOn) return;
-        if (!audioCtx) {
-          const AC = window.AudioContext || window.webkitAudioContext;
-          if (!AC) return;
-          audioCtx = new AC();
+      {
+        let facetId = 0;
+        function addFacet(a, b, c, nRaw) {
+          const n = norm3(nRaw);
+          const abx = b[0] - a[0];
+          const aby = b[1] - a[1];
+          const abz = b[2] - a[2];
+          const acx = c[0] - a[0];
+          const acy = c[1] - a[1];
+          const acz = c[2] - a[2];
+          for (let iv = 0; iv < 16; iv++) {
+            const v = iv / 15;
+            for (let iu = 0; iu < 16; iu++) {
+              if (iu + iv > 15) continue;
+              const u = iu / 15;
+              const px = a[0] + abx * u + acx * v;
+              const py = a[1] + aby * u + acy * v;
+              const pz = a[2] + abz * u + acz * v;
+              pushVertex(px, py, pz, n[0], n[1], n[2], 10 + facetId, GEM, facetId);
+            }
+          }
+          facetId++;
         }
-        if (audioCtx.state === "suspended") audioCtx.resume();
 
-        const now = audioCtx.currentTime;
-        const freq = CHIME_SCALE[Math.abs(noteIdx) % CHIME_SCALE.length];
+        const m = 16;
+        const culet = [0, CULET_Y, 0];
+        const tableCenter = [0, TABLE_Y, 0];
+        for (let i = 0; i < m; i++) {
+          const a0 = (TAU * i) / m;
+          const a1 = (TAU * (i + 1)) / m;
+          const g0 = [GIRDLE_R * Math.cos(a0), GIRDLE_Y, GIRDLE_R * Math.sin(a0)];
+          const g1 = [GIRDLE_R * Math.cos(a1), GIRDLE_Y, GIRDLE_R * Math.sin(a1)];
+          const t0 = [TABLE_R * Math.cos(a0), TABLE_Y, TABLE_R * Math.sin(a0)];
+          const t1 = [TABLE_R * Math.cos(a1), TABLE_Y, TABLE_R * Math.sin(a1)];
 
-        const osc = audioCtx.createOscillator();
-        const overtone = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        const overGain = audioCtx.createGain();
+          const crown = cross3([g1[0] - g0[0], g1[1] - g0[1], g1[2] - g0[2]], [t0[0] - g0[0], t0[1] - g0[1], t0[2] - g0[2]]);
+          const sCrown = Math.sign(crown[1]) || 1;
+          crown[0] *= sCrown;
+          crown[1] *= sCrown;
+          crown[2] *= sCrown;
+          addFacet(g0, g1, t0, crown);
+          addFacet(g1, t1, t0, [crown[0], crown[1] * 1.15, crown[2]]);
 
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, now);
-
-        overtone.type = "triangle";
-        overtone.frequency.setValueAtTime(freq * 2.003, now);
-
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + decay);
-
-        overGain.gain.setValueAtTime(volume * 0.22, now);
-        overGain.gain.exponentialRampToValueAtTime(0.0001, now + decay * 0.45);
-
-        osc.connect(gain);
-        overtone.connect(overGain);
-        overGain.connect(gain);
-        gain.connect(audioCtx.destination);
-
-        osc.start(now);
-        overtone.start(now);
-        osc.stop(now + decay + 0.05);
-        overtone.stop(now + decay + 0.05);
+          const pav = cross3([culet[0] - g0[0], culet[1] - g0[1], culet[2] - g0[2]], [g1[0] - g0[0], g1[1] - g0[1], g1[2] - g0[2]]);
+          const sPav = -Math.sign(pav[1]) || 1;
+          pav[0] *= sPav;
+          pav[1] *= sPav;
+          pav[2] *= sPav;
+          addFacet(g0, g1, culet, pav);
+          addFacet(tableCenter, t0, t1, [0, 1, 0]);
+        }
       }
 
-      // ---- Grid, Parallax Snow & Ambient Dust
-      let W = 0, H = 0, CW = 7, CH = 13, COLS = 0, ROWS = 0, TOTAL = 0;
-      let worldScale = 1, worldHalfW = 1.4, worldHalfH = 1.1;
-      let wxArr, wyArr, hashArr, dustMask, dustFreq, dustPhase;
-      let snowFlakes = [];
+      const RING_COUNT = ringKindList.length;
+      const RING_P = new Float32Array(ringPList);
+      const RING_N = new Float32Array(ringNList);
+      const RING_PART = new Int16Array(ringPartList);
+      const RING_KIND = new Uint8Array(ringKindList);
+      const GEM_F_ALL = new Int16Array(gemFList);
 
-      function setupGrid() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        W = window.innerWidth;
-        H = window.innerHeight;
+      const ORDER = new Float32Array(RING_COUNT);
+      let ORDER_MAX = 0;
+      for (let i = 0; i < RING_COUNT; i++) {
+        const px = RING_P[i * 3];
+        const py = RING_P[i * 3 + 1];
+        const kind = RING_KIND[i];
+        let o;
+        if (kind === BAND) {
+          let ang = Math.atan2(py, px) + Math.PI / 2;
+          ang = Math.atan2(Math.sin(ang), Math.cos(ang));
+          o = Math.abs(ang) / Math.PI;
+        } else if (kind === PRONG) {
+          o = 1.0 + ((py - R_BAND) / (TABLE_Y - R_BAND)) * 0.25;
+        } else {
+          o = 1.25 + ((py - CULET_Y) / (TABLE_Y - CULET_Y)) * 0.45;
+        }
+        ORDER[i] = o;
+        if (o > ORDER_MAX) ORDER_MAX = o;
+      }
 
-        stage.width = Math.floor(W * dpr);
-        stage.height = Math.floor(H * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const SPK_N = 2600;
+      const SPK_IDX = new Int32Array(SPK_N);
+      const SPK_BORN = new Float32Array(SPK_N);
+      const SPK_LIFE = new Float32Array(SPK_N);
+      const SPK_A = new Float32Array(SPK_N);
+      const SPK_VX = new Float32Array(SPK_N);
+      const SPK_VY = new Float32Array(SPK_N);
+      const SPK_VZ = new Float32Array(SPK_N);
+      const SPK_TAG = new Uint8Array(SPK_N);
+      {
+        const rng = mulberry32(13);
+        for (let i = 0; i < SPK_N; i++) {
+          const r0 = rng();
+          const r1 = rng();
+          const r2 = rng();
+          const r3 = rng();
+          const r4 = rng();
+          const idx = Math.floor(r0 * RING_COUNT);
+          SPK_IDX[i] = idx;
+          SPK_BORN[i] = DRAW_START + (ORDER[idx] / ORDER_MAX) * (DRAW_END - DRAW_START);
+          SPK_LIFE[i] = 0.9 + 0.9 * r1;
+          const a = r2 * TAU;
+          SPK_A[i] = a;
+          const spd = 0.4 + 0.6 * r3;
+          SPK_VX[i] = Math.cos(a) * spd;
+          SPK_VY[i] = 0.5 + 0.9 * r4;
+          SPK_VZ[i] = Math.sin(a) * spd;
+          SPK_TAG[i] = r3 > 0.7 ? GLINT : DUST;
+        }
+      }
 
-        sharpCanvas.width = W;
-        sharpCanvas.height = H;
+      const BURST_N = 700;
+      const BURST_A = new Float32Array(BURST_N);
+      const BURST_R1 = new Float32Array(BURST_N);
+      const BURST_Z = new Float32Array(BURST_N);
+      const BURST_TAG = new Uint8Array(BURST_N);
+      {
+        const rng = mulberry32(14);
+        for (let i = 0; i < BURST_N; i++) {
+          const r0 = rng();
+          const r1 = rng();
+          const r2 = rng();
+          BURST_A[i] = r0 * TAU;
+          BURST_R1[i] = 0.97 + 0.06 * r1;
+          BURST_Z[i] = (r2 - 0.5) * 0.05 - 0.4;
+          BURST_TAG[i] = r1 < 0.25 ? FIRE_R : r1 < 0.45 ? FIRE_B : r1 < 0.6 ? FIRE_G : GLINT;
+        }
+      }
 
-        // Keep total ASCII cells in a crisp, fast sweet spot (~10k-14k cells)
-        const targetCells = 12200;
-        const cellArea = (W * H) / targetCells;
-        CW = clamp(Math.round(Math.sqrt(cellArea / 1.85)), 6, 11);
-        CH = Math.round(CW * 1.85);
-        COLS = Math.max(48, Math.floor(W / CW));
-        ROWS = Math.max(26, Math.floor(H / CH));
-        TOTAL = COLS * ROWS;
+      const HALO_N = 900;
+      const HALO_0 = new Float32Array(HALO_N);
+      const HALO_1 = new Float32Array(HALO_N);
+      {
+        const rng = mulberry32(15);
+        for (let i = 0; i < HALO_N; i++) {
+          HALO_0[i] = rng();
+          HALO_1[i] = rng();
+        }
+      }
 
-        sharpCtx.font = `${Math.max(9, CH - 2)}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`;
-        sharpCtx.textAlign = "center";
-        sharpCtx.textBaseline = "middle";
+      const DUST_N = 520;
+      const DUST_0 = new Float32Array(DUST_N);
+      const DUST_1 = new Float32Array(DUST_N);
+      const DUST_2 = new Float32Array(DUST_N);
+      const DUST_3 = new Float32Array(DUST_N);
+      {
+        const rng = mulberry32(5);
+        for (let i = 0; i < DUST_N; i++) {
+          DUST_0[i] = rng();
+          DUST_1[i] = rng();
+          DUST_2[i] = rng();
+          DUST_3[i] = rng();
+        }
+      }
 
-        glowA.width = Math.max(64, Math.floor(W / 4));
-        glowA.height = Math.max(64, Math.floor(H / 4));
-        glowB.width = Math.max(32, Math.floor(W / 9));
-        glowB.height = Math.max(32, Math.floor(H / 9));
+      const STAR_N = 90;
+      const STAR_X = new Float32Array(STAR_N);
+      const STAR_Y = new Float32Array(STAR_N);
+      const STAR_P = new Float32Array(STAR_N);
+      {
+        const rng = mulberry32(2);
+        for (let i = 0; i < STAR_N; i++) {
+          STAR_X[i] = rng() * 10 - 5;
+          STAR_Y[i] = rng() * 6 - 1.5;
+          STAR_P[i] = rng() * TAU;
+        }
+      }
 
-        // Fit the full crystal radius (REACH ~ 1.25) comfortably inside viewport
-        const minDim = Math.min(W, H);
-        worldScale = (minDim * 0.41) / 1.15;
-        worldHalfW = (W * 0.5) / worldScale;
-        worldHalfH = (H * 0.5) / worldScale;
+      const EYE = [0.0, 0.85, 4.7];
+      const TARGET = [0.0, 0.22, 0.0];
+      const FWD = norm3([TARGET[0] - EYE[0], TARGET[1] - EYE[1], TARGET[2] - EYE[2]]);
+      const RIGHT = norm3(cross3(FWD, [0, 1, 0]));
+      const UP = cross3(RIGHT, FWD);
+      const VIEW = [-FWD[0], -FWD[1], -FWD[2]];
+      const KEY = norm3([0.0, 0.8, 0.6]);
+      const HALF_K = norm3([KEY[0] + VIEW[0], KEY[1] + VIEW[1], KEY[2] + VIEW[2]]);
 
-        wxArr = new Float32Array(TOTAL);
-        wyArr = new Float32Array(TOTAL);
-        hashArr = new Int32Array(TOTAL);
-        dustMask = new Uint8Array(TOTAL);
-        dustFreq = new Float32Array(TOTAL);
-        dustPhase = new Float32Array(TOTAL);
+      const HASH = new Int32Array(TOTAL);
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          HASH[r * COLS + c] = (r * 7919 + c * 104729) % 9973;
+        }
+      }
 
-        const rand = mulberry32(19);
-        const offsetX = (W - COLS * CW) * 0.5;
-        const offsetY = (H - ROWS * CH) * 0.5;
+      const partGrid = new Int16Array(TOTAL);
+      const depthGrid = new Float32Array(TOTAL);
+      const partDepthGrid = new Float32Array(TOTAL);
+      const lumGrid = new Float32Array(TOTAL);
+      const tagGrid = new Uint8Array(TOTAL);
+      const charGrid = new Uint8Array(TOTAL);
+      const sparkleGrid = new Uint8Array(TOTAL);
+      const scoreGrid = new Float32Array(TOTAL);
+
+      const stage = document.getElementById("stage");
+      stage.width = W;
+      stage.height = H;
+      const ctx = stage.getContext("2d");
+
+      const shapeCanvas = document.createElement("canvas");
+      shapeCanvas.width = W;
+      shapeCanvas.height = H;
+      const shapeCtx = shapeCanvas.getContext("2d");
+      shapeCtx.font = `${FONT_PX}px Consolas, Menlo, "DejaVu Sans Mono", "Courier New", monospace`;
+      shapeCtx.textAlign = "center";
+      shapeCtx.textBaseline = "middle";
+
+      const trailCanvas = document.createElement("canvas");
+      trailCanvas.width = W;
+      trailCanvas.height = H;
+      const trailCtx = trailCanvas.getContext("2d");
+
+      const blurA = document.createElement("canvas");
+      blurA.width = Math.floor(W / 4);
+      blurA.height = Math.floor(H / 4);
+      const blurACtx = blurA.getContext("2d");
+
+      const blurB = document.createElement("canvas");
+      blurB.width = Math.floor(W / 8);
+      blurB.height = Math.floor(H / 8);
+      const blurBCtx = blurB.getContext("2d");
+
+      const F_PROJ = 2.9;
+
+      function projectSolid(px, py, pz, shade, tag, part) {
+        const rx = px - EYE[0];
+        const ry = py - EYE[1];
+        const rz = pz - EYE[2];
+        const z = rx * FWD[0] + ry * FWD[1] + rz * FWD[2];
+        if (z <= 0.2) return;
+        const x = rx * RIGHT[0] + ry * RIGHT[1] + rz * RIGHT[2];
+        const y = rx * UP[0] + ry * UP[1] + rz * UP[2];
+        const ix = Math.floor((0.5 + (x / z) * F_PROJ * 0.5) * COLS);
+        const iy = Math.floor((0.5 - (y / z) * F_PROJ * 0.5 * ASPECT) * ROWS);
+        if (ix < 0 || ix >= COLS || iy < 0 || iy >= ROWS) return;
+        const idx = iy * COLS + ix;
+        if (z < depthGrid[idx]) {
+          depthGrid[idx] = z;
+          partGrid[idx] = part;
+          lumGrid[idx] = shade;
+          tagGrid[idx] = tag;
+        }
+      }
+
+      function projectParticle(px, py, pz, shade, tag) {
+        if (shade <= 0.02) return;
+        const rx = px - EYE[0];
+        const ry = py - EYE[1];
+        const rz = pz - EYE[2];
+        const z = rx * FWD[0] + ry * FWD[1] + rz * FWD[2];
+        if (z <= 0.2) return;
+        const x = rx * RIGHT[0] + ry * RIGHT[1] + rz * RIGHT[2];
+        const y = rx * UP[0] + ry * UP[1] + rz * UP[2];
+        const ix = Math.floor((0.5 + (x / z) * F_PROJ * 0.5) * COLS);
+        const iy = Math.floor((0.5 - (y / z) * F_PROJ * 0.5 * ASPECT) * ROWS);
+        if (ix < 0 || ix >= COLS || iy < 0 || iy >= ROWS) return;
+        const idx = iy * COLS + ix;
+        if (partGrid[idx] >= 0) return;
+        if (z < partDepthGrid[idx]) {
+          partDepthGrid[idx] = z;
+          lumGrid[idx] = shade > 1 ? 1 : shade;
+          tagGrid[idx] = tag;
+          if (tag === REFL) {
+            const lv = clamp(Math.floor(shade * 6), 0, 1);
+            charGrid[idx] = FILL[lv][(iy * 31 + ix) % 12];
+          } else if (tag === DUST) {
+            charGrid[idx] = shade > 0.7 ? AT["*"] : shade > 0.35 ? AT["+"] : AT["."];
+          } else if (tag === STAR) {
+            charGrid[idx] = AT["."];
+          } else {
+            const m = (iy + ix) % 3;
+            charGrid[idx] = m === 0 ? AT["&"] : m === 1 ? AT["8"] : AT["%"];
+          }
+        }
+      }
+
+      function outlineLetter(gx, gy) {
+        const ax = Math.abs(gx);
+        const ay = Math.abs(gy);
+        if (ax + ay === 0) return AT["+"];
+        if (ax > 2 * ay) return AT["|"];
+        if (ay > 2 * ax) return gy > 0 ? AT["_"] : AT["-"];
+        return gx * gy > 0 ? AT["/"] : AT["\\"];
+      }
+
+      function renderFrame(t) {
+        partGrid.fill(-1);
+        depthGrid.fill(99.0);
+        partDepthGrid.fill(99.0);
+        lumGrid.fill(0);
+        tagGrid.fill(0);
+        charGrid.fill(0);
+        sparkleGrid.fill(0);
+
+        const yaw = (TAU * Math.max(t - DRAW_END - 0.6, 0)) / TURN;
+        const cy = Math.cos(yaw);
+        const sy = Math.sin(yaw);
+
+        const rim = norm3([Math.cos(t * 0.9), 0.5, Math.sin(t * 0.9)]);
+        const halfR = norm3([rim[0] + VIEW[0], rim[1] + VIEW[1], rim[2] + VIEW[2]]);
+
+        const head = ((t - DRAW_START) / (DRAW_END - DRAW_START)) * ORDER_MAX;
+        const flashVal = Math.exp(-Math.pow((t - DRAW_END - 0.15) / 0.18, 2));
+        const flashMul = 1 + 0.8 * flashVal;
+        const fireShift = Math.floor(t * 7);
+
+        for (let i = 0; i < RING_COUNT; i++) {
+          const i3 = i * 3;
+          const ox = RING_P[i3];
+          const oy = RING_P[i3 + 1];
+          const oz = RING_P[i3 + 2];
+          const bx = cy * ox + sy * oz;
+          const by = oy;
+          const bz = -sy * ox + cy * oz;
+
+          const onx = RING_N[i3];
+          const ony = RING_N[i3 + 1];
+          const onz = RING_N[i3 + 2];
+          const nx = cy * onx + sy * onz;
+          const ny = ony;
+          const nz = -sy * onx + cy * onz;
+
+          const diff = clamp(nx * KEY[0] + ny * KEY[1] + nz * KEY[2], 0, 1);
+          const dk = clamp(nx * HALF_K[0] + ny * HALF_K[1] + nz * HALF_K[2], 0, 1);
+          const dr = clamp(nx * halfR[0] + ny * halfR[1] + nz * halfR[2], 0, 1);
+          const spec = Math.pow(dk, 30) + 0.9 * Math.pow(dr, 24);
+
+          const baseKind = RING_KIND[i];
+          const metal = baseKind !== GEM;
+          const baseShade = metal
+            ? 0.5 + 0.35 * diff + 0.9 * spec
+            : 0.8 + 0.2 * diff + 1.4 * spec;
+
+          const k = smooth((head - ORDER[i]) / 0.06);
+          if (k < 0.96) {
+            if (Math.abs(head - ORDER[i]) < 0.035) {
+              projectParticle(bx, by, bz, 1.2 * flashMul, GLINT);
+            }
+            continue;
+          }
+
+          let kind = baseKind;
+          if (!metal && spec > 0.18) {
+            const fire = (GEM_F_ALL[i] + fireShift) & 3;
+            kind = fire === 0 ? GLINT : fire === 1 ? FIRE_R : fire === 2 ? FIRE_B : FIRE_G;
+          } else if (metal && spec > 0.5) {
+            kind = GLINT;
+          }
+
+          projectSolid(bx, by, bz, baseShade * flashMul, kind, RING_PART[i]);
+        }
 
         for (let r = 0; r < ROWS; r++) {
-          const py = offsetY + (r + 0.5) * CH;
-          const wy = (py - H * 0.5) / worldScale;
+          const rowOff = r * COLS;
           for (let c = 0; c < COLS; c++) {
-            const idx = r * COLS + c;
-            const px = offsetX + (c + 0.5) * CW;
-            wxArr[idx] = (px - W * 0.5) / worldScale;
-            wyArr[idx] = wy;
-            hashArr[idx] = (r * 7919 + c * 104729) % 9973;
-            if (rand() < 0.011) {
-              dustMask[idx] = 1;
-              dustFreq[idx] = 0.7 + rand() * 1.9;
-              dustPhase[idx] = rand() * TAU;
-            }
-          }
-        }
+            const idx = rowOff + c;
+            const p = partGrid[idx];
+            if (p < 0) continue;
 
-        // 3-layer parallax snow (120 drifting flakes)
-        snowFlakes = [];
-        for (let i = 0; i < 120; i++) {
-          const depth = rand(); // 0 = far, 1 = near
-          snowFlakes.push({
-            x: (rand() * 2 - 1) * worldHalfW * 1.15,
-            y: (rand() * 2 - 1) * worldHalfH * 1.15,
-            vy: 0.055 + depth * 0.19,
-            swayAmp: 0.03 + depth * 0.07,
-            swayFreq: 0.5 + rand() * 1.1,
-            phase: rand() * TAU,
-            depth,
-            ch: depth > 0.78 ? "*" : depth > 0.42 ? "+" : "."
-          });
-        }
-      }
-
-      // ---- Pointer interaction & shockwave glint ripples
-      const pointer = { wx: 0, wy: 0, active: false };
-      const ripples = [];
-
-      function updatePointer(clientX, clientY) {
-        pointer.wx = (clientX - W * 0.5) / worldScale;
-        pointer.wy = (clientY - H * 0.5) / worldScale;
-        pointer.active = true;
-      }
-
-      stage.addEventListener("pointermove", (e) => updatePointer(e.clientX, e.clientY));
-      stage.addEventListener("pointerleave", () => { pointer.active = false; });
-      stage.addEventListener("pointerdown", (e) => {
-        updatePointer(e.clientX, e.clientY);
-        const rClick = Math.hypot(pointer.wx, pointer.wy);
-        ripples.push({ t0: simTime, r0: rClick });
-        if (ripples.length > 5) ripples.shift();
-        playChime(Math.floor(rClick * 6), 0.08, 2.0);
-      });
-
-      // ---- Procedural Crystal Segment Builder (inside the single folded slice)
-      function makeSeg(ax, ay, bx, by, width, weight) {
-        const dx = bx - ax;
-        const dy = by - ay;
-        const pad = width * 2.55;
-        return {
-          ax, ay, bx, by, dx, dy,
-          invLenSq: 1 / (dx * dx + dy * dy + 1e-9),
-          invSigSq: 1 / (width * width),
-          weight,
-          minX: Math.min(ax, bx) - pad,
-          maxX: Math.max(ax, bx) + pad,
-          minY: Math.min(ay, by) - pad,
-          maxY: Math.max(ay, by) + pad
-        };
-      }
-
-      let lastBranchCountChimed = 0;
-
-      function buildCrystalGeometry(t) {
-        const sector = TAU / cfg.arms;
-        const halfSector = sector * 0.5;
-        const dirA = cfg.angle * DEG;
-        const dirX = Math.cos(dirA);
-        const dirY = Math.sin(dirA);
-        const backX = Math.cos(dirA * 2);
-        const backY = Math.sin(dirA * 2);
-
-        const growthK = smooth(t / cfg.grow);
-        const tip = 0.24 + (cfg.reach - 0.24) * growthK;
-        const segs = [];
-
-        let branchCount = 0;
-        let twigCount = 0;
-        let rimeCount = 0;
-
-        // 1. Central hub internal spokes & faceted edge ribs
-        if (cfg.plates > 0.1) {
-          const hubR = 0.155 * smooth(t / 1.8);
-          if (hubR > 0.02) {
-            const p0x = hubR;
-            const p0y = 0;
-            const p1x = hubR * Math.cos(halfSector) / Math.cos(halfSector);
-            // Vertex of the inner hex plate along the seam angle
-            const vDist = hubR / Math.cos(halfSector);
-            const vx = vDist * Math.cos(halfSector);
-            const vy = vDist * Math.sin(halfSector);
-            segs.push(makeSeg(p0x, p0y, vx, vy, 0.015, 0.72 * cfg.plates + 0.2));
-            if (cfg.plates > 0.5) {
-              const outerR = 0.36 * smooth((t - 1.2) / 3.8);
-              if (outerR > 0.04) {
-                const ov = outerR / Math.cos(halfSector);
-                segs.push(makeSeg(outerR, 0, ov * Math.cos(halfSector), ov * Math.sin(halfSector), 0.016, 0.78));
-                segs.push(makeSeg(0.06, 0, ov * 0.92 * Math.cos(halfSector), ov * 0.92 * Math.sin(halfSector), 0.013, 0.55));
-              }
-            }
-          }
-        }
-
-        // 2. Main crystal tip faceted diamond bud (grows at the leading edge)
-        const tipBud = 0.095 * smooth((t - 0.8) / 4.0);
-        if (tipBud > 0.01) {
-          const bx = Math.max(0.05, tip - tipBud * 1.1);
-          segs.push(makeSeg(bx, 0, bx + dirX * tipBud, dirY * tipBud, 0.016, 0.92));
-          segs.push(makeSeg(tip, 0, bx + dirX * tipBud, dirY * tipBud, 0.014, 0.85));
-        }
-
-        // 3. Primary side branches + secondary twigs + tertiary frost-rime
-        const sides = cfg.sides;
-        const seamSlope = Math.tan(halfSector);
-
-        for (let n = 0; n < sides; n++) {
-          const frac = sides > 1 ? n / (sides - 1) : 0;
-          const ub = 0.21 + (cfg.reach - 0.34) * frac;
-          if (tip <= ub) continue;
-
-          // Tapered max branch length, gently bounded before crossing the seam
-          const naturalTop = (0.39 - 0.25 * frac) * (cfg.sides > 7 ? 1.06 : 1.0);
-          const seamCap = Math.max(0.11, ub * seamSlope * 1.18);
-          const targetLen = Math.min(naturalTop, seamCap);
-          const growLocal = smooth((tip - ub) / 0.32);
-          const ell = targetLen * growLocal;
-          if (ell < 0.015) continue;
-
-          branchCount++;
-          const ex = ub + dirX * ell;
-          const ey = dirY * ell;
-          const bWidth = 0.021 - 0.005 * frac;
-          segs.push(makeSeg(ub, 0, ex, ey, bWidth, 0.94));
-
-          // Delicate crystal bud at each mature branch tip
-          if (cfg.detail >= 2 && ell > 0.09) {
-            const bud = ell * 0.22;
-            segs.push(makeSeg(ex - dirX * bud * 0.7, ey - dirY * bud * 0.7, ex + bud * 0.45, ey, 0.012, 0.72));
-          }
-
-          // Secondary twigs along the primary branch
-          const twigFracs = cfg.detail >= 3 ? [0.28, 0.54, 0.78] : [0.40, 0.74];
-          for (let ti = 0; ti < twigFracs.length; ti++) {
-            const fr = twigFracs[ti];
-            const twigGrowth = smooth((growLocal - fr * 0.72) / 0.34);
-            if (twigGrowth <= 0.02) continue;
-
-            const rx = ub + dirX * ell * fr;
-            const ry = dirY * ell * fr;
-            const tLen = 0.38 * ell * (1.28 - fr) * twigGrowth;
-            if (tLen < 0.012) continue;
-
-            twigCount += 2;
-            // Forward twig (parallel to main arm)
-            const fx = rx + tLen;
-            const fy = ry;
-            segs.push(makeSeg(rx, ry, fx, fy, 0.0145, 0.84));
-
-            // Rearward twig (at 2 * branchAngle, e.g., 120° off main arm)
-            const lx = rx + backX * tLen * 0.92;
-            const ly = ry + backY * tLen * 0.92;
-            segs.push(makeSeg(rx, ry, lx, ly, 0.0145, 0.80));
-
-            // 3rd generation micro-needles / frost rime barbs
-            if (cfg.detail >= 3 && tLen > 0.045 && ti < 2) {
-              const mRoot = 0.55;
-              const mx = rx + tLen * mRoot;
-              const my = ry;
-              const mLen = tLen * 0.42 * smooth((twigGrowth - 0.35) / 0.55);
-              if (mLen > 0.01) {
-                rimeCount += 2;
-                segs.push(makeSeg(mx, my, mx + dirX * mLen, my + dirY * mLen, 0.011, 0.68));
-                segs.push(makeSeg(mx, my, mx + dirX * mLen, my - dirY * mLen, 0.011, 0.64));
-              }
-            }
-          }
-        }
-
-        // Chime softly when a new ring of branches emerges during growth
-        if (branchCount > lastBranchCountChimed && t > 0.3) {
-          playChime(branchCount + 1, 0.04, 1.5);
-          lastBranchCountChimed = branchCount;
-        }
-
-        return {
-          tip,
-          growthK,
-          segs,
-          sector,
-          halfSector,
-          stats: {
-            branches: branchCount * cfg.arms,
-            twigs: twigCount * cfg.arms * 2,
-            rime: rimeCount * cfg.arms * 2
-          }
-        };
-      }
-
-      // Fast squared distance from point (px, py) to segment
-      function segDistSq(px, py, s, unclipped) {
-        if (!unclipped) {
-          if (px < s.minX || px > s.maxX || py < s.minY || py > s.maxY) return 99;
-        }
-        let h = ((px - s.ax) * s.dx + (py - s.ay) * s.dy) * s.invLenSq;
-        if (!unclipped) {
-          if (h < 0) h = 0;
-          else if (h > 1) h = 1;
-        }
-        const ex = px - s.ax - h * s.dx;
-        const ey = py - s.ay - h * s.dy;
-        return ex * ex + ey * ey;
-      }
-
-      // ---- Main Frame Renderer
-      let simTime = 0;
-      let paused = false;
-      let lastTime = performance.now();
-      let fpsSmooth = 60;
-      let lastHudTick = 0;
-
-      function render(t) {
-        const fadeIn = smooth(t / 1.1);
-        const breathe = 1 + 0.018 * Math.sin(t * 0.48);
-        const spin = cfg.spinSpeed * t;
-        const unclipped = cfg.unclipped;
-
-        const geom = buildCrystalGeometry(t);
-        const { tip, growthK, segs, sector, halfSector, stats } = geom;
-        const segLen = segs.length;
-
-        // Clean active ripples
-        for (let i = ripples.length - 1; i >= 0; i--) {
-          if (t - ripples[i].t0 > 2.4) ripples.splice(i, 1);
-        }
-
-        const offsetX = (W - COLS * CW) * 0.5;
-        const offsetY = (H - ROWS * CH) * 0.5;
-
-        sharpCtx.clearRect(0, 0, W, H);
-
-        // 1. Evaluate folded crystal distance field across every ASCII cell
-        const invTip = 1 / Math.max(tip, 0.001);
-        const timeStep = Math.floor(t * 4.2);
-
-        for (let row = 0; row < ROWS; row++) {
-          const rowOff = row * COLS;
-          const py = offsetY + (row + 0.5) * CH;
-
-          for (let col = 0; col < COLS; col++) {
-            const idx = rowOff + col;
-            const wx = wxArr[idx];
-            const wy = wyArr[idx];
-            const rRaw = Math.hypot(wx, wy);
-
-            // Fast outer culling when clipped (still allow ambient twinkling dust!)
-            const r = rRaw * breathe;
-            let lum = 0;
-            let prismBoost = 0;
-            let inPrimarySlice = false;
-
-            if (unclipped || r < cfg.reach + 0.22) {
-              const th = Math.atan2(wy, wx) - spin;
-              const thFull = modPos(th, TAU);
-              inPrimarySlice = thFull <= halfSector;
-
-              const a = modPos(th, sector);
-              const f1 = a < sector - a ? a : sector - a; // [0 .. halfSector]
-              const f2 = sector - f1;                     // angle to neighboring arm
-
-              const u1 = r * Math.cos(f1);
-              const v1 = r * Math.sin(f1);
-              const u2 = r * Math.cos(f2);
-              const v2 = r * Math.sin(f2);
-
-              // Main arm distance (tapered Gaussian + sharp bright inner crystal ridge)
-              let hArm = u1 * invTip;
-              if (!unclipped) {
-                if (hArm < 0) hArm = 0;
-                else if (hArm > 1) hArm = 1;
-              }
-              const exArm = u1 - hArm * tip;
-              const dArmSq = exArm * exArm + v1 * v1;
-              const wArm = 0.026 - 0.009 * Math.min(1, r / cfg.reach);
-              const armLum = Math.exp(-dArmSq / (wArm * wArm));
-              const ridgeLum = 0.52 * Math.exp(-dArmSq / (0.0085 * 0.0085));
-              lum = armLum > ridgeLum ? armLum : ridgeLum;
-
-              // Evaluate all branches, twigs, rime needles & crystal facets
-              for (let s = 0; s < segLen; s++) {
-                const seg = segs[s];
-                const d1 = segDistSq(u1, v1, seg, unclipped);
-                const d2 = segDistSq(u2, v2, seg, unclipped);
-                const dSq = d1 < d2 ? d1 : d2;
-                if (dSq < 0.025 || unclipped) {
-                  const b = seg.weight * Math.exp(-dSq * seg.invSigSq);
-                  if (b > lum) lum = b;
+            const d = depthGrid[idx];
+            let gx = 0;
+            let gy = 0;
+            let edge = false;
+            for (let dy = -1; dy <= 1; dy++) {
+              const nr = r + dy;
+              for (let dx = -1; dx <= 1; dx++) {
+                if (dx === 0 && dy === 0) continue;
+                const nc = c + dx;
+                let out = false;
+                if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) {
+                  out = true;
+                } else {
+                  const nIdx = nr * COLS + nc;
+                  const nb = partGrid[nIdx];
+                  if (nb < 0 || (nb !== p && depthGrid[nIdx] > d + 0.02)) out = true;
+                }
+                if (out) {
+                  gx += dx;
+                  gy += dy;
+                  if (dx === 0 || dy === 0) edge = true;
                 }
               }
+            }
 
-              // Hexagonal central hub & nested crystal plates (exact polygon metric from video)
-              const hexR = r * Math.cos(halfSector - f1);
-              const ring1 = Math.exp(-Math.pow((hexR - 0.145) / 0.014, 2));
-              const ring2 = Math.exp(-Math.pow((hexR - 0.075) / 0.011, 2));
-              const core = (0.34 + 0.25 * cfg.plates) * (hexR < 0.145 ? (0.62 + 0.38 * Math.cos(34 * hexR)) : 0);
-              const plateFill = cfg.plates > 0.5 && hexR < 0.36 * growthK
-                ? 0.22 * cfg.plates * (0.7 + 0.3 * Math.cos(28 * hexR - t * 2))
-                : 0;
+            const lRaw = lumGrid[idx];
+            const tag = tagGrid[idx];
+            const isSparkle = tag === GLINT || tag === FIRE_R || tag === FIRE_B || tag === FIRE_G;
+            sparkleGrid[idx] = isSparkle ? 1 : 0;
 
-              if (ring1 * 0.88 > lum) lum = ring1 * 0.88;
-              if (ring2 * 0.72 > lum) lum = ring2 * 0.72;
-              if (core > lum) lum = core;
-              if (plateFill > lum) lum = plateFill;
+            if (isSparkle) {
+              charGrid[idx] = AT["*"];
+            } else if (edge) {
+              charGrid[idx] = outlineLetter(gx, gy);
+            } else {
+              const h = HASH[idx];
+              const level = clamp(Math.floor(lRaw * 3.2), 0, 3);
+              charGrid[idx] = FILL[level][(h + Math.floor(t * 4 + (h % 11))) % 12];
+            }
+            lumGrid[idx] = edge ? Math.max(0.75, lRaw) : clamp(lRaw, 0.3, 1.0);
+          }
+        }
 
-              // Outward rolling specular glint wave along the arms
-              if (lum > 0.02) {
-                const glint = 0.82 + 0.22 * Math.sin(13.0 * r - 2.9 * t);
-                lum = clamp(lum * 1.28, 0, 1) * glint;
+        for (let i = 0; i < RING_COUNT; i++) {
+          const k = smooth((head - ORDER[i]) / 0.06);
+          if (k < 0.96) continue;
+          const i3 = i * 3;
+          const ox = RING_P[i3];
+          const oy = RING_P[i3 + 1];
+          const oz = RING_P[i3 + 2];
+          const bx = cy * ox + sy * oz;
+          const by = 2 * FLOOR - oy - 0.06;
+          const bz = -sy * ox + cy * oz;
 
-                // Click-triggered prism shockwave ripples
-                for (let ri = 0; ri < ripples.length; ri++) {
-                  const age = t - ripples[ri].t0;
-                  const waveR = age * 0.88;
-                  const distWave = Math.abs(r - waveR);
-                  if (distWave < 0.12) {
-                    const pulse = Math.exp(-Math.pow(distWave / 0.048, 2)) * (1 - age / 2.4);
-                    lum = Math.min(1, lum + pulse * 0.65);
-                    prismBoost = Math.max(prismBoost, pulse * 0.95);
-                  }
+          const onx = RING_N[i3];
+          const ony = RING_N[i3 + 1];
+          const onz = RING_N[i3 + 2];
+          const nx = cy * onx + sy * onz;
+          const ny = ony;
+          const nz = -sy * onx + cy * onz;
+
+          const diff = clamp(nx * KEY[0] + ny * KEY[1] + nz * KEY[2], 0, 1);
+          const dk = clamp(nx * HALF_K[0] + ny * HALF_K[1] + nz * HALF_K[2], 0, 1);
+          const dr = clamp(nx * halfR[0] + ny * halfR[1] + nz * halfR[2], 0, 1);
+          const spec = Math.pow(dk, 30) + 0.9 * Math.pow(dr, 24);
+          const metal = RING_KIND[i] !== GEM;
+          const shade = metal ? 0.5 + 0.35 * diff + 0.9 * spec : 0.8 + 0.2 * diff + 1.4 * spec;
+          projectParticle(bx, by, bz, 0.22 * clamp(shade, 0, 1.2), REFL);
+        }
+
+        const dustFade = smooth((t - BUILD + 0.5) / 1.5);
+        if (dustFade > 0) {
+          for (let i = 0; i < DUST_N; i++) {
+            const d0 = DUST_0[i];
+            const d1 = DUST_1[i];
+            const a = d0 * TAU + t * (0.3 + 0.5 * d1);
+            const r = 0.9 + 0.8 * DUST_2[i];
+            const y = (((DUST_3[i] * 2.4 + t * 0.08) % 2.4) + 2.4) % 2.4 - 0.8;
+            const s = clamp(Math.sin(t * (2 + 3 * d1) + d0 * 40), 0, 1);
+            const tw = (0.25 + 0.75 * Math.pow(s, 4)) * dustFade;
+            projectParticle(Math.cos(a) * r, y, Math.sin(a) * r * 0.7, tw, DUST);
+          }
+        }
+
+        for (let i = 0; i < STAR_N; i++) {
+          const s = 0.1 + 0.1 * Math.sin(t * 2 + STAR_P[i]);
+          projectParticle(STAR_X[i], STAR_Y[i], -6.0, s, STAR);
+        }
+
+        for (let i = 0; i < SPK_N; i++) {
+          const age = t - SPK_BORN[i];
+          const life = SPK_LIFE[i];
+          if (age <= 0 || age >= life) continue;
+          const idx3 = SPK_IDX[i] * 3;
+          const px = RING_P[idx3] + SPK_VX[i] * age;
+          const py = RING_P[idx3 + 1] + SPK_VY[i] * age - 1.1 * age * age;
+          const pz = RING_P[idx3 + 2] + SPK_VZ[i] * age;
+          const glow = Math.pow(clamp(1 - age / life, 0, 1), 1.3) * (0.6 + 0.4 * Math.sin(age * 30 + SPK_A[i]));
+          projectParticle(px, py, pz, glow, SPK_TAG[i]);
+        }
+
+        const bk = t - DRAW_END - 0.1;
+        if (bk >= 0 && bk <= 2.2) {
+          const baseExp = 2.4 * (1 - Math.exp(-bk * 2.0));
+          const bGlow = Math.pow(clamp(1 - bk / 2.2, 0, 1), 1.5);
+          for (let i = 0; i < BURST_N; i++) {
+            const a = BURST_A[i];
+            const r = 0.85 + baseExp * BURST_R1[i];
+            projectParticle(Math.cos(a) * r, 0.42 + Math.sin(a) * r, BURST_Z[i], bGlow, BURST_TAG[i]);
+          }
+        }
+
+        const haloOn = smooth((t - DRAW_END - 0.3) / 1.5);
+        if (haloOn > 0) {
+          const halfH = HALO_N >> 1;
+          for (let side = 0; side < 2; side++) {
+            const tilt = side === 0 ? 0.55 : -0.55;
+            const ct = Math.cos(tilt);
+            const st = Math.sin(tilt);
+            const rate = side === 0 ? 0.9 : -0.7;
+            const start = side * halfH;
+            const end = start + halfH;
+            for (let i = start; i < end; i++) {
+              const h0 = HALO_0[i];
+              const h1 = HALO_1[i];
+              const a = h0 * TAU + t * rate;
+              const x = Math.cos(a) * 1.05;
+              const y = Math.sin(a) * 0.32;
+              const z = Math.sin(a) * 0.95;
+              const hx = x * ct - y * st;
+              const hy = x * st + y * ct + 0.42;
+              const headMod = ((h0 * 37 + t * 1.3) % 1.0 + 1.0) % 1.0;
+              const glow = haloOn * (0.15 + 0.85 * clamp(1 - headMod * 3, 0, 1)) * (0.6 + 0.4 * Math.sin(t * 6 + h1 * TAU));
+              projectParticle(hx, hy, z, glow, h1 > 0.5 ? DUST : GLINT);
+            }
+          }
+        }
+
+        const topIdx = [-1, -1, -1, -1, -1, -1];
+        const topVal = [0, 0, 0, 0, 0, 0];
+        for (let idx = 0; idx < TOTAL; idx++) {
+          if (!sparkleGrid[idx]) continue;
+          const sc = lumGrid[idx] + (HASH[idx] % 7) * 0.01;
+          if (sc <= topVal[5]) continue;
+          let pos = 5;
+          while (pos > 0 && sc > topVal[pos - 1]) {
+            topVal[pos] = topVal[pos - 1];
+            topIdx[pos] = topIdx[pos - 1];
+            pos--;
+          }
+          topVal[pos] = sc;
+          topIdx[pos] = idx;
+        }
+
+        for (let n = 0; n < 6; n++) {
+          const idx = topIdx[n];
+          if (idx < 0 || topVal[n] <= 0) break;
+          const cyCell = Math.floor(idx / COLS);
+          const cxCell = idx - cyCell * COLS;
+          const pulse = 0.5 + 0.5 * Math.sin(t * 7 + n * 1.7);
+          const reach = Math.floor(5 + 9 * pulse);
+          const halfReach = Math.floor(reach / 2);
+          for (let dist = 1; dist <= reach; dist++) {
+            const fade = 1 - dist / (reach + 1);
+            const dirs4 = [[0, 1, AT["-"]], [0, -1, AT["-"]], [1, 0, AT["|"]], [-1, 0, AT["|"]]];
+            for (let d = 0; d < 4; d++) {
+              const yy = cyCell + dirs4[d][0] * dist;
+              const xx = cxCell + dirs4[d][1] * dist * 2;
+              if (yy >= 0 && yy < ROWS && xx >= 0 && xx < COLS) {
+                const j = yy * COLS + xx;
+                if (lumGrid[j] < fade) {
+                  charGrid[j] = dirs4[d][2];
+                  lumGrid[j] = fade;
+                  tagGrid[j] = GLINT;
                 }
-
-                // Interactive pointer prism flashlight sheen
-                if (pointer.active) {
-                  const mdx = wx - pointer.wx;
-                  const mdy = wy - pointer.wy;
-                  const mdSq = mdx * mdx + mdy * mdy;
-                  if (mdSq < 0.25) {
-                    const sheen = Math.exp(-mdSq / 0.075);
-                    lum = Math.min(1, lum + sheen * 0.38);
-                    prismBoost = Math.max(prismBoost, sheen * 0.85);
+              }
+            }
+            if (dist <= halfReach) {
+              const fDiag = fade * 0.7;
+              const dirsD = [[1, 1, AT["\\"]], [-1, -1, AT["\\"]], [1, -1, AT["/"]], [-1, 1, AT["/"]]];
+              for (let d = 0; d < 4; d++) {
+                const yy = cyCell + dirsD[d][0] * dist;
+                const xx = cxCell + dirsD[d][1] * dist;
+                if (yy >= 0 && yy < ROWS && xx >= 0 && xx < COLS) {
+                  const j = yy * COLS + xx;
+                  if (lumGrid[j] < fDiag) {
+                    charGrid[j] = dirsD[d][2];
+                    lumGrid[j] = fDiag;
+                    tagGrid[j] = GLINT;
                   }
                 }
               }
-
-              // Subtle golden wedge borders when 30° Slice Inspector is enabled
-              if (cfg.showSlice && r < cfg.reach + 0.05) {
-                const edgeDist1 = Math.abs(Math.sin(thFull)) * r;
-                const edgeDist2 = Math.abs(Math.sin(thFull - halfSector)) * r;
-                const onRay = (thFull < 0.08 || Math.abs(thFull - halfSector) < 0.08) &&
-                              (edgeDist1 < 0.011 || edgeDist2 < 0.011);
-                if (onRay && lum < 0.35) {
-                  lum = 0.35;
-                  inPrimarySlice = true;
-                }
-              }
             }
+          }
+          charGrid[idx] = AT["*"];
+          lumGrid[idx] = 1.0;
+        }
 
-            lum *= fadeIn;
-
-            // Render crystal character or ambient twinkling starlight dust
-            if (lum > 0.055) {
-              const h = hashArr[idx];
-              const drawLum = cfg.showSlice && !inPrimarySlice ? lum * 0.22 : lum;
-              const tier = clamp(Math.floor(drawLum * LEVELS.length), 0, LEVELS.length - 1);
-              const pool = LEVELS[tier];
-              const ch = pool[(h + timeStep + (h % 7)) % pool.length];
-
-              const lutIdx = clamp(Math.floor(drawLum * 63), 0, 63);
-              if (cfg.showSlice && inPrimarySlice) {
-                sharpCtx.fillStyle = goldLUT[lutIdx];
-              } else if (prismBoost > 0.38) {
-                sharpCtx.fillStyle = prismLUT[lutIdx];
-              } else {
-                sharpCtx.fillStyle = mainLUT[lutIdx];
-              }
-
-              const px = offsetX + (col + 0.5) * CW;
-              sharpCtx.fillText(ch, px, py);
-            } else if (dustMask[idx]) {
-              const tw = 0.5 + 0.5 * Math.sin(t * dustFreq[idx] + dustPhase[idx]);
-              const dLum = (0.12 + 0.24 * tw * tw) * fadeIn;
-              sharpCtx.fillStyle = mainLUT[clamp(Math.floor(dLum * 63), 0, 63)];
-              const px = offsetX + (col + 0.5) * CW;
-              sharpCtx.fillText(tw > 0.88 ? "+" : ".", px, py);
-            }
+        shapeCtx.fillStyle = "#000";
+        shapeCtx.fillRect(0, 0, W, H);
+        for (let r = 0; r < ROWS; r++) {
+          const rowOff = r * COLS;
+          const py = r * CH + CH * 0.5;
+          for (let c = 0; c < COLS; c++) {
+            const idx = rowOff + c;
+            const ci = charGrid[idx];
+            if (ci === 0) continue;
+            const lum = clamp(lumGrid[idx], 0, 1);
+            if (lum <= 0) continue;
+            const col = COLORS[tagGrid[idx]];
+            const cr = Math.round(col[0] * lum);
+            const cg = Math.round(col[1] * lum);
+            const cb = Math.round(col[2] * lum);
+            shapeCtx.fillStyle = `rgb(${cr},${cg},${cb})`;
+            shapeCtx.fillText(CHARS[ci], c * CW + CW * 0.5, py);
           }
         }
 
-        // 2. Parallax falling snowfall with gentle wind & cursor swirl
-        for (let i = 0; i < snowFlakes.length; i++) {
-          const sf = snowFlakes[i];
-          const ySpan = worldHalfH * 2.3;
-          const xSpan = worldHalfW * 2.3;
+        trailCtx.globalCompositeOperation = "source-over";
+        trailCtx.fillStyle = `rgba(0,0,0,${1 - TRAIL})`;
+        trailCtx.fillRect(0, 0, W, H);
+        trailCtx.globalCompositeOperation = "lighten";
+        trailCtx.drawImage(shapeCanvas, 0, 0);
 
-          let sy = modPos(sf.y + sf.vy * t + worldHalfH * 1.15, ySpan) - worldHalfH * 1.15;
-          let sx = sf.x + Math.sin(t * sf.swayFreq + sf.phase) * sf.swayAmp;
-
-          // Gentle swirl around pointer
-          if (pointer.active) {
-            const dx = sx - pointer.wx;
-            const dy = sy - pointer.wy;
-            const d2 = dx * dx + dy * dy;
-            if (d2 < 0.22 && d2 > 1e-5) {
-              const push = (0.22 - d2) * 0.45;
-              sx += (dx - dy * 0.5) * push;
-              sy += (dy + dx * 0.5) * push;
-            }
-          }
-
-          sx = modPos(sx + worldHalfW * 1.15, xSpan) - worldHalfW * 1.15;
-          const screenX = W * 0.5 + sx * worldScale;
-          const screenY = H * 0.5 + sy * worldScale;
-          if (screenX < 0 || screenX > W || screenY < 0 || screenY > H) continue;
-
-          const flakeLum = (0.28 + 0.52 * sf.depth) * fadeIn;
-          sharpCtx.fillStyle = mainLUT[clamp(Math.floor(flakeLum * 63), 0, 63)];
-          sharpCtx.fillText(sf.ch, screenX, screenY);
-        }
-
-        // 3. Multi-pass additive bloom + deep winter vignette backdrop
-        glowACtx.clearRect(0, 0, glowA.width, glowA.height);
-        glowACtx.drawImage(sharpCanvas, 0, 0, glowA.width, glowA.height);
-
-        glowBCtx.clearRect(0, 0, glowB.width, glowB.height);
-        glowBCtx.drawImage(glowA, 0, 0, glowB.width, glowB.height);
-
-        const bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.5, 20, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
-        bgGrad.addColorStop(0, "#081426");
-        bgGrad.addColorStop(0.55, "#040914");
-        bgGrad.addColorStop(1, "#020408");
+        blurACtx.clearRect(0, 0, blurA.width, blurA.height);
+        blurACtx.drawImage(trailCanvas, 0, 0, blurA.width, blurA.height);
+        blurBCtx.clearRect(0, 0, blurB.width, blurB.height);
+        blurBCtx.drawImage(blurA, 0, 0, blurB.width, blurB.height);
 
         ctx.globalCompositeOperation = "source-over";
-        ctx.fillStyle = bgGrad;
+        ctx.fillStyle = "#000";
         ctx.fillRect(0, 0, W, H);
-
-        ctx.drawImage(sharpCanvas, 0, 0);
+        ctx.drawImage(trailCanvas, 0, 0);
 
         ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = 0.62;
-        ctx.drawImage(glowA, 0, 0, W, H);
-        ctx.globalAlpha = 0.44;
-        ctx.drawImage(glowB, 0, 0, W, H);
+        ctx.globalAlpha = 0.75;
+        ctx.drawImage(blurA, 0, 0, W, H);
+        ctx.globalAlpha = 0.45;
+        ctx.drawImage(blurB, 0, 0, W, H);
         ctx.globalAlpha = 1.0;
         ctx.globalCompositeOperation = "source-over";
-
-        return { growthK, stats };
       }
 
-      // ---- UI Wiring
-      const presetSelect = document.getElementById("presetSelect");
-      const paletteSelect = document.getElementById("paletteSelect");
-      const slArms = document.getElementById("slArms");
-      const slAngle = document.getElementById("slAngle");
-      const slSides = document.getElementById("slSides");
-      const slDetail = document.getElementById("slDetail");
-      const valArms = document.getElementById("valArms");
-      const valAngle = document.getElementById("valAngle");
-      const valSides = document.getElementById("valSides");
-      const valDetail = document.getElementById("valDetail");
-      const btnSlice = document.getElementById("btnSlice");
-      const btnAudio = document.getElementById("btnAudio");
-      const btnReplay = document.getElementById("btnReplay");
-      const btnPause = document.getElementById("btnPause");
-      const btnSave = document.getElementById("btnSave");
+      let simTime = 0.0;
+      let lastNow = performance.now();
+      const frameStep = 1000 / 30;
+      let acc = 0;
 
-      function syncSliders() {
-        slArms.value = cfg.arms;
-        slAngle.value = cfg.angle;
-        slSides.value = cfg.sides;
-        slDetail.value = cfg.detail;
-        valArms.textContent = cfg.arms;
-        valAngle.textContent = `${cfg.angle}°`;
-        valSides.textContent = cfg.sides;
-        valDetail.textContent = cfg.detail;
-        btnSlice.textContent = `${Math.round(180 / cfg.arms)}° Slice`;
-        document.querySelector(".hud-tl strong").textContent =
-          `ASCII CRYSTAL ENGINE · 1 slice folded ${cfg.arms * 2} ways`;
-      }
+      renderFrame(0.0);
 
-      function regrow() {
-        simTime = 0;
-        lastBranchCountChimed = 0;
-        ripples.length = 0;
-        playChime(0, 0.05, 1.8);
-      }
-
-      presetSelect.addEventListener("change", () => {
-        Object.assign(cfg, PRESETS[presetSelect.value]);
-        syncSliders();
-        regrow();
-      });
-
-      paletteSelect.addEventListener("change", () => {
-        cfg.palette = paletteSelect.value;
-        rebuildPalettes();
-      });
-
-      slArms.addEventListener("input", () => { cfg.arms = +slArms.value; syncSliders(); });
-      slAngle.addEventListener("input", () => { cfg.angle = +slAngle.value; syncSliders(); });
-      slSides.addEventListener("input", () => { cfg.sides = +slSides.value; syncSliders(); });
-      slDetail.addEventListener("input", () => { cfg.detail = +slDetail.value; syncSliders(); });
-
-      btnSlice.addEventListener("click", () => {
-        cfg.showSlice = !cfg.showSlice;
-        btnSlice.classList.toggle("active", cfg.showSlice);
-      });
-
-      btnAudio.addEventListener("click", () => {
-        cfg.audioOn = !cfg.audioOn;
-        btnAudio.classList.toggle("active", cfg.audioOn);
-        btnAudio.textContent = cfg.audioOn ? "Sound: On" : "Sound: Off";
-        if (cfg.audioOn) playChime(4, 0.06, 1.8);
-      });
-
-      btnReplay.addEventListener("click", regrow);
-
-      function togglePause() {
-        paused = !paused;
-        btnPause.classList.toggle("active", paused);
-        btnPause.textContent = paused ? "Resume" : "Pause";
-      }
-      btnPause.addEventListener("click", togglePause);
-
-      function saveShot() {
-        const a = document.createElement("a");
-        a.download = `ascii_crystal_${cfg.palette}_${Date.now()}.png`;
-        a.href = stage.toDataURL("image/png");
-        a.click();
-      }
-      btnSave.addEventListener("click", saveShot);
-
-      window.addEventListener("keydown", (e) => {
-        if (e.code === "Space") { e.preventDefault(); togglePause(); }
-        else if (e.key === "r" || e.key === "R") regrow();
-        else if (e.key === "s" || e.key === "S") saveShot();
-        else if (e.key === "h" || e.key === "H") document.body.classList.toggle("hidden-ui");
-      });
-
-      window.addEventListener("resize", setupGrid);
-
-      // ---- Loop
-      setupGrid();
-      syncSliders();
-
-      function tick(now) {
-        const dt = Math.min((now - lastTime) * 0.001, 0.05);
-        lastTime = now;
-        if (dt > 0) fpsSmooth = fpsSmooth * 0.92 + (1 / dt) * 0.08;
-
-        if (!paused) {
+      function loop(now) {
+        const elapsed = now - lastNow;
+        lastNow = now;
+        acc += elapsed;
+        if (acc >= frameStep) {
+          const dt = Math.min(acc / 1000, 1 / 15);
+          acc = acc % frameStep;
           simTime += dt;
-          const { growthK, stats } = render(simTime);
-
-          if (now - lastHudTick > 110) {
-            const dot = Math.floor(simTime * 2) % 2 === 0 ? "●" : " ";
-            hudMeta.textContent =
-              `growth ${Math.round(growthK * 100)}% · branches ${stats.branches} · twigs ${stats.twigs} · rime ${stats.rime}`;
-            hudRight.innerHTML = `${dot} t ${simTime.toFixed(2).padStart(5, "0")}s<br />${Math.round(fpsSmooth)} fps · ${COLS}×${ROWS}`;
-            lastHudTick = now;
+          if (simTime > LOOP) {
+            simTime = 0.0;
+            trailCtx.fillStyle = "#000";
+            trailCtx.fillRect(0, 0, W, H);
           }
+          renderFrame(simTime);
         }
-        requestAnimationFrame(tick);
+        requestAnimationFrame(loop);
       }
 
-      requestAnimationFrame(tick);
+      requestAnimationFrame(loop);
     })();
   </script>
 </body>

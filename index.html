@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GLYPH STUDIO — Media to Code</title>
+  <style>
+    :root {
+      --bg: #05070c;
+      --surface: rgba(12, 16, 24, 0.78);
+      --surface-solid: #0c1018;
+      --surface-2: rgba(20, 27, 39, 0.85);
+      --hairline: rgba(148, 178, 218, 0.14);
+      --hairline-strong: rgba(148, 178, 218, 0.28);
+      --text: #f1f5fb;
+      --muted: #8496b0;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.22);
+      --gold: #f5b942;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      background:
+        radial-gradient(900px 500px at 15% -10%, rgba(56, 189, 248, 0.09), transparent 60%),
+        radial-gradient(700px 420px at 88% 105%, rgba(245, 185, 66, 0.06), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 18px 22px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Top Minimal Bar */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--hairline);
+      border-radius: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 14px var(--accent);
+    }
+
+    .brand h1 {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .brand span {
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn, select {
+      appearance: none;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--hairline);
+      border-radius: 9px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover, select:hover {
+      border-color: var(--hairline-strong);
+      background: rgba(30, 40, 58, 0.9);
+    }
+
+    .btn.accent {
+      background: var(--accent);
+      color: #031019;
+      border-color: transparent;
+      font-weight: 700;
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    .btn.accent:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .file-wrap {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .file-wrap input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    /* Main Split Stage */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1020px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .pane {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--hairline);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .pane-bar {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .viewport {
+      position: relative;
+      flex: 1;
+      min-height: 430px;
+      background: #030408;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .viewport.dragover {
+      outline: 1px dashed var(--accent);
+      outline-offset: -8px;
+      background: rgba(56, 189, 248, 0.05);
+    }
+
+    canvas#stage {
+      max-width: 100%;
+      max-height: 460px;
+      border-radius: 8px;
+      background: #030408;
+    }
+
+    .drop-hint {
+      position: absolute;
+      bottom: 14px;
+      right: 16px;
+      font-size: 11px;
+      color: rgba(132, 150, 176, 0.65);
+      pointer-events: none;
+    }
+
+    /* Minimal Tuning Strip */
+    .tuner {
+      padding: 12px 14px;
+      border-top: 1px solid var(--hairline);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px 14px;
+      background: rgba(8, 11, 17, 0.6);
+    }
+
+    .control {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .control-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .control-top strong {
+      color: var(--text);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 4px;
+    }
+
+    /* Glyph & Symbol Keyboard Drawer */
+    .glyph-bar {
+      padding: 12px 14px;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: rgba(7, 10, 16, 0.85);
+    }
+
+    .ramp-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ramp-input {
+      flex: 1;
+      min-width: 180px;
+      background: #04060b;
+      color: var(--text);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13.5px;
+      letter-spacing: 0.14em;
+      outline: none;
+    }
+
+    .ramp-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.15);
+    }
+
+    .keyboard-drawer {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .keyboard-drawer.open {
+      display: flex;
+    }
+
+    .kb-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .kb-tab {
+      background: transparent;
+      border: 1px solid var(--hairline);
+      color: var(--muted);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .kb-tab.active {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .kb-keys {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(32px, 1fr));
+      gap: 4px;
+      max-height: 156px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .key-btn {
+      height: 30px;
+      background: #0b0f18;
+      color: var(--text);
+      border: 1px solid var(--hairline);
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .key-btn:hover {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .key-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Code Output Pane */
+    textarea#codeView {
+      flex: 1;
+      width: 100%;
+      min-height: 520px;
+      background: #04060a;
+      color: #d3e6ff;
+      border: none;
+      outline: none;
+      padding: 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      resize: none;
+    }
+
+    .media-transport {
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .media-transport.visible {
+      display: inline-flex;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <h1>Glyph Studio</h1>
+        <span id="statusBadge">Photo · Video · MP3 → Clean Code</span>
+      </div>
+
+      <div class="actions">
+        <label class="btn accent file-wrap">
+          + Open Media
+          <input id="fileInput" type="file" accept="image/*,video/*,audio/mpeg,audio/mp3,audio/*" />
+        </label>
+
+        <div class="media-transport" id="transportBar">
+          <button class="btn" id="playToggle">Pause</button>
+        </div>
+
+        <select id="langSelect" title="Output Language">
+          <option value="html" selected>HTML + Inline CSS + JS</option>
+          <option value="js">JavaScript</option>
+          <option value="py">Python</option>
+          <option value="c">C</option>
+          <option value="cpp">C++</option>
+          <option value="rust">Rust</option>
+        </select>
+
+        <button class="btn" id="copyBtn">Copy</button>
+        <button class="btn" id="downloadBtn">Download</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Left: Live Preview, Editing & Custom Glyph Keyboard -->
+      <section class="pane">
+        <div class="pane-bar">
+          <span id="sourceLabel">Live Generative Canvas · Drop any Photo, Video, or MP3</span>
+          <span id="gridMeta">96 × 54 cells</span>
+        </div>
+
+        <div class="viewport" id="dropZone">
+          <canvas id="stage" width="840" height="480"></canvas>
+          <div class="drop-hint">Drag & drop file anywhere here</div>
+        </div>
+
+        <div class="tuner">
+          <div class="control">
+            <div class="control-top"><span>Density</span><strong id="valCols">96</strong></div>
+            <input id="slCols" type="range" min="48" max="140" step="4" value="96" />
+          </div>
+          <div class="control">
+            <div class="control-top"><span>Contrast</span><strong id="valContrast">1.15</strong></div>
+            <input id="slContrast" type="range" min="0.5" max="2.4" step="0.05" value="1.15" />
+          </div>
+          <div class="control">
+            <div class="control-top"><span>Brightness</span><strong id="valBright">0.00</strong></div>
+            <input id="slBright" type="range" min="-0.35" max="0.35" step="0.02" value="0.00" />
+          </div>
+          <div class="control">
+            <div class="control-top"><span>Motion</span><strong id="valMotion">0.35</strong></div>
+            <input id="slMotion" type="range" min="0" max="1.5" step="0.05" value="0.35" />
+          </div>
+          <div class="control">
+            <div class="control-top"><span>Color Theme</span></div>
+            <select id="themeSelect">
+              <option value="original" selected>Original RGB</option>
+              <option value="ice">Glacial Cyan</option>
+              <option value="gold">Solar Amber</option>
+              <option value="violet">Ultraviolet</option>
+              <option value="mono">Pure White</option>
+            </select>
+          </div>
+          <div class="control">
+            <div class="control-top"><span>Font Style</span></div>
+            <select id="fontSelect">
+              <option value="mono" selected>Modern Mono</option>
+              <option value="courier">Courier Classic</option>
+              <option value="bold">Heavy Bold</option>
+              <option value="wide">Wide Glyph</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="glyph-bar">
+          <div class="ramp-row">
+            <input id="rampInput" class="ramp-input" type="text" value=" .:-=+*#%@" title="Characters from dark to bright" />
+            <select id="presetSelect" title="Character Presets">
+              <option value=" .:-=+*#%@">Classic ASCII</option>
+              <option value=" ░▒▓█">Blocks</option>
+              <option value=" ·✧✦◈❖">Stars & Gems</option>
+              <option value=" .·:;+xX#">Fine Grain</option>
+              <option value=" 01">Binary</option>
+              <option value=" ─│┼╋█">Circuit</option>
+            </select>
+            <button class="btn" id="invertBtn" title="Invert dark/bright mapping">Invert</button>
+            <button class="btn" id="clearRampBtn" title="Clear character input">Clear</button>
+            <button class="btn active" id="kbToggleBtn">Glyph Keyboard</button>
+          </div>
+
+          <div class="keyboard-drawer open" id="kbDrawer">
+            <div class="kb-tabs" id="kbTabs"></div>
+            <div class="kb-keys" id="kbKeys"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Clean Generated Source Code -->
+      <section class="pane">
+        <div class="pane-bar">
+          <span id="codeTitle">index.html · HTML + Inline CSS + JavaScript</span>
+          <span id="codeStats">0 lines</span>
+        </div>
+        <textarea id="codeView" spellcheck="false"></textarea>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      const KEYBOARD_GROUPS = {
+        "Shades & Blocks": [" ", ".", "·", ":", ";", "-", "=", "+", "*", "#", "%", "@", "░", "▒", "▓", "█", "▄", "▀", "▌", "▐", "■", "□", "▪", "▫"],
+        "Stars & Shapes": ["✦", "✧", "★", "☆", "✶", "✴", "✺", "✹", "❂", "◈", "◇", "◆", "❖", "●", "○", "◉", "◎", "◌", "◍", "▲", "△", "▼", "▽", "◀", "▶"],
+        "Lines & Box": ["─", "━", "│", "┃", "┌", "┐", "└", "┘", "├", "┤", "┬", "┴", "┼", "╋", "═", "║", "╔", "╗", "╚", "╝", "╬", "/", "\\", "|", "_", "~"],
+        "Math & Arrows": ["∞", "≈", "≠", "≤", "≥", "±", "×", "÷", "√", "∑", "∏", "∆", "∇", "∂", "∫", "∴", "∵", "→", "←", "↑", "↓", "↗", "↘", "↙", "↖", "⟳"],
+        "Letters A-Z": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".split(""),
+        "Digits & Punct": "0123456789!?&^$€£¥§¶†‡©®™()[]{}<>".split("")
+      };
+
+      const FONT_STACKS = {
+        mono: { css: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', weight: '500', scale: 1.15 },
+        courier: { css: '"Courier New", Courier, monospace', weight: '600', scale: 1.18 },
+        bold: { css: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', weight: '800', scale: 1.15 },
+        wide: { css: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', weight: '600', scale: 1.32 }
+      };
+
+      const state = {
+        mode: "demo",
+        fileName: "nebula_wave",
+        cols: 96,
+        rows: 54,
+        contrast: 1.15,
+        brightness: 0.0,
+        motion: 0.35,
+        theme: "original",
+        font: "mono",
+        ramp: " .:-=+*#%@",
+        invert: false,
+        paused: false,
+        cells: [],
+        audioBars: []
+      };
+
+      const stage = document.getElementById("stage");
+      const ctx = stage.getContext("2d");
+      const sampler = document.createElement("canvas");
+      const sctx = sampler.getContext("2d", { willReadFrequently: true });
+
+      const fileInput = document.getElementById("fileInput");
+      const dropZone = document.getElementById("dropZone");
+      const transportBar = document.getElementById("transportBar");
+      const playToggle = document.getElementById("playToggle");
+      const langSelect = document.getElementById("langSelect");
+      const copyBtn = document.getElementById("copyBtn");
+      const downloadBtn = document.getElementById("downloadBtn");
+      const sourceLabel = document.getElementById("sourceLabel");
+      const gridMeta = document.getElementById("gridMeta");
+      const statusBadge = document.getElementById("statusBadge");
+
+      const slCols = document.getElementById("slCols");
+      const slContrast = document.getElementById("slContrast");
+      const slBright = document.getElementById("slBright");
+      const slMotion = document.getElementById("slMotion");
+      const valCols = document.getElementById("valCols");
+      const valContrast = document.getElementById("valContrast");
+      const valBright = document.getElementById("valBright");
+      const valMotion = document.getElementById("valMotion");
+      const themeSelect = document.getElementById("themeSelect");
+      const fontSelect = document.getElementById("fontSelect");
+
+      const rampInput = document.getElementById("rampInput");
+      const presetSelect = document.getElementById("presetSelect");
+      const invertBtn = document.getElementById("invertBtn");
+      const clearRampBtn = document.getElementById("clearRampBtn");
+      const kbToggleBtn = document.getElementById("kbToggleBtn");
+      const kbDrawer = document.getElementById("kbDrawer");
+      const kbTabs = document.getElementById("kbTabs");
+      const kbKeys = document.getElementById("kbKeys");
+
+      const codeView = document.getElementById("codeView");
+      const codeTitle = document.getElementById("codeTitle");
+      const codeStats = document.getElementById("codeStats");
+
+      let activeImg = null;
+      let activeVideo = null;
+      let audioCtx = null;
+      let audioSourceNode = null;
+      let analyserNode = null;
+      let audioBuffer = null;
+      let freqData = null;
+
+      // Build Interactive Symbol Keyboard
+      let currentTab = Object.keys(KEYBOARD_GROUPS)[0];
+
+      function renderKeyboard() {
+        kbTabs.innerHTML = "";
+        Object.keys(KEYBOARD_GROUPS).forEach((group) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "kb-tab" + (group === currentTab ? " active" : "");
+          btn.textContent = group;
+          btn.onclick = () => {
+            currentTab = group;
+            renderKeyboard();
+          };
+          kbTabs.appendChild(btn);
+        });
+
+        kbKeys.innerHTML = "";
+        KEYBOARD_GROUPS[currentTab].forEach((sym) => {
+          const key = document.createElement("button");
+          key.type = "button";
+          key.className = "key-btn";
+          key.textContent = sym === " " ? "␣" : sym;
+          key.title = sym === " " ? "Space" : `Insert ${sym}`;
+          key.onclick = () => {
+            rampInput.value += sym;
+            state.ramp = rampInput.value || " ";
+            refreshAll();
+          };
+          kbKeys.appendChild(key);
+        });
+      }
+      renderKeyboard();
+
+      function stopMedia() {
+        if (activeVideo) {
+          activeVideo.pause();
+          activeVideo.src = "";
+          activeVideo = null;
+        }
+        if (audioSourceNode) {
+          try { audioSourceNode.stop(); } catch {}
+          audioSourceNode.disconnect();
+          audioSourceNode = null;
+        }
+        activeImg = null;
+        analyserNode = null;
+        transportBar.classList.remove("visible");
+        state.paused = false;
+        playToggle.textContent = "Pause";
+      }
+
+      function applyThemeColor(r, g, b, lum) {
+        if (state.theme === "original") return [r, g, b];
+        if (state.theme === "ice") return [Math.round(45 + 195 * lum), Math.round(165 + 90 * lum), 255];
+        if (state.theme === "gold") return [255, Math.round(135 + 115 * lum), Math.round(35 + 170 * lum)];
+        if (state.theme === "violet") return [Math.round(145 + 110 * lum), Math.round(70 + 145 * lum), 255];
+        const v = Math.round(60 + 195 * lum);
+        return [v, v, v];
+      }
+
+      function adjustTone(lum) {
+        let v = (lum - 0.5) * state.contrast + 0.5 + state.brightness;
+        v = v < 0 ? 0 : v > 1 ? 1 : v;
+        return state.invert ? 1 - v : v;
+      }
+
+      function sampleFromDrawable(el, natW, natH) {
+        const cols = state.cols;
+        const aspect = natH / Math.max(natW, 1);
+        const rows = Math.max(18, Math.round(cols * aspect * 0.55));
+        state.rows = rows;
+
+        sampler.width = cols;
+        sampler.height = rows;
+        sctx.clearRect(0, 0, cols, rows);
+        sctx.drawImage(el, 0, 0, cols, rows);
+
+        const px = sctx.getImageData(0, 0, cols, rows).data;
+        const ramp = Array.from(state.ramp.length ? state.ramp : " .:#@");
+        const cells = new Array(cols * rows);
+
+        for (let i = 0; i < cols * rows; i++) {
+          const r = px[i * 4];
+          const g = px[i * 4 + 1];
+          const b = px[i * 4 + 2];
+          const a = px[i * 4 + 3] / 255;
+          const rawLum = ((0.299 * r + 0.587 * g + 0.114 * b) / 255) * a;
+          const lum = adjustTone(rawLum);
+          const idx = Math.min(ramp.length - 1, Math.floor(lum * (ramp.length - 1)));
+          const [tr, tg, tb] = applyThemeColor(r, g, b, lum);
+          cells[i] = { ch: ramp[idx], r: tr, g: tg, b: tb, lum };
+        }
+        state.cells = cells;
+        gridMeta.textContent = `${cols} × ${rows} cells`;
+      }
+
+      function buildProceduralFrame(t, spectrum) {
+        const cols = state.cols;
+        const rows = 48;
+        state.rows = rows;
+        const ramp = Array.from(state.ramp.length ? state.ramp : " .:-=+*#%@");
+        const cells = new Array(cols * rows);
+
+        for (let r = 0; r < rows; r++) {
+          const ny = (r / (rows - 1)) * 2 - 1;
+          for (let c = 0; c < cols; c++) {
+            const nx = (c / (cols - 1)) * 2 - 1;
+            const dist = Math.hypot(nx * 1.25, ny);
+            const ang = Math.atan2(ny, nx);
+
+            let rawLum = 0;
+            let baseR = 56, baseG = 189, baseB = 248;
+
+            if (spectrum && spectrum.length) {
+              const bandIdx = Math.floor((c / cols) * spectrum.length);
+              const amp = spectrum[bandIdx] || 0;
+              const wave = Math.sin(nx * 5 + t * 3.2) * 0.22 * amp;
+              const d = Math.abs(ny - wave);
+              rawLum = Math.max(0, 1 - d * (3.6 - amp * 1.8)) * (0.3 + 0.7 * amp);
+              baseR = Math.round(56 + 195 * (c / cols));
+              baseG = Math.round(170 + 75 * amp);
+              baseB = Math.round(250 - 150 * (c / cols));
+            } else {
+              const swirl = Math.sin(dist * 9.0 - t * 2.2 + ang * 3.0) * 0.5 + 0.5;
+              const ring = Math.exp(-Math.pow((dist - 0.52) / 0.28, 2));
+              rawLum = ring * (0.35 + 0.65 * swirl);
+              baseR = Math.round(45 + 190 * swirl);
+              baseG = Math.round(150 + 95 * ring);
+              baseB = 250;
+            }
+
+            const lum = adjustTone(rawLum);
+            const idx = Math.min(ramp.length - 1, Math.floor(lum * (ramp.length - 1)));
+            const [tr, tg, tb] = applyThemeColor(baseR, baseG, baseB, lum);
+            cells[r * cols + c] = { ch: ramp[idx], r: tr, g: tg, b: tb, lum };
+          }
+        }
+        state.cells = cells;
+        gridMeta.textContent = `${cols} × ${rows} cells`;
+      }
+
+      function drawStage(t) {
+        const { cols, rows, cells } = state;
+        if (!cells.length) return;
+
+        ctx.fillStyle = "#030408";
+        ctx.fillRect(0, 0, stage.width, stage.height);
+
+        const cw = stage.width / cols;
+        const rh = stage.height / rows;
+        const fCfg = FONT_STACKS[state.font] || FONT_STACKS.mono;
+        const pxSize = Math.max(6, Math.min(cw * fCfg.scale, rh * 1.12));
+
+        ctx.font = `${fCfg.weight} ${pxSize.toFixed(1)}px ${fCfg.css}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const cell = cells[r * cols + c];
+            if (cell.ch === " " || cell.lum < 0.03) continue;
+            const wave = state.motion > 0
+              ? 1 - state.motion * 0.25 * (0.5 + 0.5 * Math.sin(t * 3.0 + c * 0.14 + r * 0.09))
+              : 1;
+            ctx.globalAlpha = Math.max(0.12, Math.min(1, wave));
+            ctx.fillStyle = `rgb(${cell.r},${cell.g},${cell.b})`;
+            ctx.fillText(cell.ch, (c + 0.5) * cw, (r + 0.5) * rh);
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function escapeStr(s) {
+        return s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n");
+      }
+
+      function buildCode() {
+        const lang = langSelect.value;
+        const { cols, rows, cells, fileName, motion } = state;
+        if (!cells.length) return;
+
+        const chars = escapeStr(cells.map((c) => c.ch).join(""));
+        const colors = cells.map((c) => `"rgb(${c.r},${c.g},${c.b})"`).join(",");
+        const fCfg = FONT_STACKS[state.font] || FONT_STACKS.mono;
+
+        let code = "";
+        let label = "";
+
+        if (lang === "html") {
+          label = "index.html · HTML + Inline CSS + JavaScript";
+          code = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeStr(fileName)}</title>
+</head>
+<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#04060b;overflow:hidden;">
+  <canvas id="c" width="960" height="560" style="max-width:96vw;max-height:92vh;background:#04060b;border:1px solid rgba(148,178,218,0.18);border-radius:12px;"></canvas>
+  <script>
+    const COLS = ${cols}, ROWS = ${rows}, MOTION = ${motion};
+    const CHARS = "${chars}";
+    const COLORS = [${colors}];
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+
+    function render(ms) {
+      const t = ms * 0.001;
+      ctx.fillStyle = "#04060b";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const cw = canvas.width / COLS, rh = canvas.height / ROWS;
+      const size = Math.max(6, Math.min(cw * ${fCfg.scale}, rh * 1.12));
+      ctx.font = \`${fCfg.weight} \${size.toFixed(1)}px ${fCfg.css}\`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const i = r * COLS + c;
+          const ch = CHARS[i];
+          if (ch === " ") continue;
+          const pulse = MOTION > 0 ? 1 - MOTION * 0.25 * (0.5 + 0.5 * Math.sin(t * 3 + c * 0.14 + r * 0.09)) : 1;
+          ctx.globalAlpha = Math.max(0.12, Math.min(1, pulse));
+          ctx.fillStyle = COLORS[i];
+          ctx.fillText(ch, (c + 0.5) * cw, (r + 0.5) * rh);
+        }
+      }
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(render);
+    }
+    requestAnimationFrame(render);
+  <\\/script>
+</body>
+</html>`;
+        } else if (lang === "js") {
+          label = "glyph_art.js · JavaScript Canvas Module";
+          code = `export const COLS = ${cols};\nexport const ROWS = ${rows};\nexport const CHARS = "${chars}";\nexport const COLORS = [${colors}];\n\nexport function drawGlyphs(ctx, width, height, t = 0) {\n  ctx.fillStyle = "#04060b";\n  ctx.fillRect(0, 0, width, height);\n  const cw = width / COLS;\n  const rh = height / ROWS;\n  ctx.font = \`${fCfg.weight} \${Math.max(6, Math.min(cw * ${fCfg.scale}, rh * 1.12)).toFixed(1)}px ${fCfg.css}\`;\n  ctx.textAlign = "center";\n  ctx.textBaseline = "middle";\n  for (let r = 0; r < ROWS; r++) {\n    for (let c = 0; c < COLS; c++) {\n      const i = r * COLS + c;\n      if (CHARS[i] === " ") continue;\n      ctx.fillStyle = COLORS[i];\n      ctx.globalAlpha = 0.85 + 0.15 * Math.sin(t * 3 + c * 0.14);\n      ctx.fillText(CHARS[i], (c + 0.5) * cw, (r + 0.5) * rh);\n    }\n  }\n  ctx.globalAlpha = 1;\n}\n`;
+        } else {
+          const lines = [];
+          for (let r = 0; r < rows; r++) {
+            lines.push(cells.slice(r * cols, (r + 1) * cols).map((x) => x.ch).join(""));
+          }
+          if (lang === "py") {
+            label = "glyph_art.py · Python Terminal Renderer";
+            code = `import math, sys, time\n\nART = [\n${lines.map((l) => `    ${JSON.stringify(l)},`).join("\n")}\n]\n\nt0 = time.perf_counter()\ntry:\n    while True:\n        t = time.perf_counter() - t0\n        frame = []\n        for r, row in enumerate(ART):\n            line = []\n            for c, ch in enumerate(row):\n                w = 0.5 + 0.5 * math.sin(t * 3.0 + c * 0.14 + r * 0.09)\n                col = 231 if w > 0.72 else (117 if w > 0.35 else 39)\n                line.append(f"\\x1b[38;5;{col}m{ch}")\n            frame.append("".join(line) + "\\x1b[0m")\n        sys.stdout.write("\\x1b[H" + "\\n".join(frame) + "\\n")\n        sys.stdout.flush()\n        time.sleep(1 / 30)\nexcept KeyboardInterrupt:\n    sys.stdout.write("\\x1b[0m\\n")\n`;
+          } else if (lang === "c") {
+            label = "main.c · C Terminal Renderer";
+            code = `#include <stdio.h>\n#include <math.h>\n#include <unistd.h>\n\n#define ROWS ${rows}\n#define COLS ${cols}\n\nstatic const char *ART[ROWS] = {\n${lines.map((l) => `    ${JSON.stringify(l)},`).join("\n")}\n};\n\nint main(void) {\n    for (int f = 0; f < 900; ++f) {\n        double t = f / 30.0;\n        printf("\\x1b[H");\n        for (int r = 0; r < ROWS; ++r) {\n            for (int c = 0; c < COLS; ++c) {\n                double w = 0.5 + 0.5 * sin(t * 3.0 + c * 0.14 + r * 0.09);\n                int col = w > 0.72 ? 231 : (w > 0.35 ? 117 : 39);\n                printf("\\x1b[38;5;%dm%c", col, ART[r][c]);\n            }\n            printf("\\x1b[0m\\n");\n        }\n        fflush(stdout);\n        usleep(33333);\n    }\n    return 0;\n}\n`;
+          } else if (lang === "cpp") {
+            label = "main.cpp · C++ Terminal Renderer";
+            code = `#include <iostream>\n#include <vector>\n#include <string>\n#include <cmath>\n#include <thread>\n#include <chrono>\n\nint main() {\n    const std::vector<std::string> art = {\n${lines.map((l) => `        ${JSON.stringify(l)},`).join("\n")}\n    };\n    for (int f = 0; f < 900; ++f) {\n        double t = f / 30.0;\n        std::cout << "\\x1b[H";\n        for (size_t r = 0; r < art.size(); ++r) {\n            for (size_t c = 0; c < art[r].size(); ++c) {\n                double w = 0.5 + 0.5 * std::sin(t * 3.0 + c * 0.14 + r * 0.09);\n                int col = w > 0.72 ? 231 : (w > 0.35 ? 117 : 39);\n                std::cout << "\\x1b[38;5;" << col << "m" << art[r][c];\n            }\n            std::cout << "\\x1b[0m\\n";\n        }\n        std::cout.flush();\n        std::this_thread::sleep_for(std::chrono::milliseconds(33));\n    }\n    return 0;\n}\n`;
+          } else {
+            label = "main.rs · Rust Terminal Renderer";
+            code = `use std::io::{self, Write};\nuse std::thread;\nuse std::time::Duration;\n\nconst ART: &[&str] = &[\n${lines.map((l) => `    ${JSON.stringify(l)},`).join("\n")}\n];\n\nfn main() {\n    let out = io::stdout();\n    let mut lock = io::BufWriter::new(out);\n    for f in 0..900 {\n        let t = f as f64 / 30.0;\n        let _ = write!(lock, "\\x1b[H");\n        for (r, row) in ART.iter().enumerate() {\n            for (c, ch) in row.chars().enumerate() {\n                let w = 0.5 + 0.5 * (t * 3.0 + c as f64 * 0.14 + r as f64 * 0.09).sin();\n                let col = if w > 0.72 { 231 } else if w > 0.35 { 117 } else { 39 };\n                let _ = write!(lock, "\\x1b[38;5;{}m{}", col, ch);\n            }\n            let _ = writeln!(lock, "\\x1b[0m");\n        }\n        let _ = lock.flush();\n        thread::sleep(Duration::from_millis(33));\n    }\n}\n`;
+          }
+        }
+
+        codeTitle.textContent = label;
+        codeView.value = code;
+        codeStats.textContent = `${code.split("\n").length} lines · ${code.length.toLocaleString()} chars`;
+      }
+
+      function refreshAll() {
+        if (state.mode === "image" && activeImg) {
+          sampleFromDrawable(activeImg, activeImg.naturalWidth, activeImg.naturalHeight);
+        } else if (state.mode === "video" && activeVideo && activeVideo.readyState >= 2) {
+          sampleFromDrawable(activeVideo, activeVideo.videoWidth, activeVideo.videoHeight);
+        } else if (state.mode === "demo") {
+          buildProceduralFrame(0, null);
+        }
+        buildCode();
+      }
+
+      function loadFile(file) {
+        if (!file) return;
+        stopMedia();
+        state.fileName = file.name.replace(/\.[^.]+$/, "");
+
+        if (file.type.startsWith("image/")) {
+          const img = new Image();
+          const url = URL.createObjectURL(file);
+          img.onload = () => {
+            state.mode = "image";
+            activeImg = img;
+            sourceLabel.textContent = `Photo · ${file.name}`;
+            statusBadge.textContent = "Photo Loaded";
+            sampleFromDrawable(img, img.naturalWidth, img.naturalHeight);
+            buildCode();
+            URL.revokeObjectURL(url);
+          };
+          img.src = url;
+        } else if (file.type.startsWith("video/")) {
+          const vid = document.createElement("video");
+          vid.src = URL.createObjectURL(file);
+          vid.muted = true;
+          vid.loop = true;
+          vid.playsInline = true;
+          vid.onloadeddata = () => {
+            state.mode = "video";
+            activeVideo = vid;
+            vid.play();
+            transportBar.classList.add("visible");
+            sourceLabel.textContent = `Video · ${file.name} (Pause to freeze frame in code)`;
+            statusBadge.textContent = "Video Live";
+            sampleFromDrawable(vid, vid.videoWidth, vid.videoHeight);
+            buildCode();
+          };
+        } else if (file.type.startsWith("audio/") || file.name.toLowerCase().endsWith(".mp3")) {
+          statusBadge.textContent = "Decoding MP3...";
+          file.arrayBuffer().then(async (buf) => {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === "suspended") await audioCtx.resume();
+            audioBuffer = await audioCtx.decodeAudioData(buf.slice(0));
+
+            const startAudio = () => {
+              if (audioSourceNode) {
+                try { audioSourceNode.stop(); } catch {}
+              }
+              const src = audioCtx.createBufferSource();
+              src.buffer = audioBuffer;
+              src.loop = true;
+              const analyser = audioCtx.createAnalyser();
+              analyser.fftSize = 256;
+              src.connect(analyser);
+              analyser.connect(audioCtx.destination);
+              src.start(0);
+              audioSourceNode = src;
+              analyserNode = analyser;
+              freqData = new Uint8Array(analyser.frequencyBinCount);
+            };
+
+            startAudio();
+            state.mode = "audio";
+            transportBar.classList.add("visible");
+            sourceLabel.textContent = `MP3 Audio · ${file.name} (${audioBuffer.duration.toFixed(1)}s)`;
+            statusBadge.textContent = "Audio Reactive";
+            buildProceduralFrame(0, new Float32Array(64).fill(0.45));
+            buildCode();
+          });
+        }
+      }
+
+      // Events
+      fileInput.addEventListener("change", (e) => loadFile(e.target.files[0]));
+
+      ["dragenter", "dragover"].forEach((ev) => {
+        dropZone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dropZone.classList.add("dragover");
+        });
+      });
+      ["dragleave", "drop"].forEach((ev) => {
+        dropZone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dropZone.classList.remove("dragover");
+        });
+      });
+      dropZone.addEventListener("drop", (e) => {
+        const f = e.dataTransfer && e.dataTransfer.files[0];
+        if (f) loadFile(f);
+      });
+
+      playToggle.addEventListener("click", async () => {
+        state.paused = !state.paused;
+        playToggle.textContent = state.paused ? "Resume" : "Pause";
+        if (state.mode === "video" && activeVideo) {
+          if (state.paused) {
+            activeVideo.pause();
+            buildCode();
+          } else {
+            activeVideo.play();
+          }
+        } else if (state.mode === "audio" && audioCtx) {
+          if (state.paused) {
+            await audioCtx.suspend();
+            buildCode();
+          } else {
+            await audioCtx.resume();
+          }
+        }
+      });
+
+      slCols.addEventListener("input", () => {
+        state.cols = +slCols.value;
+        valCols.textContent = state.cols;
+        refreshAll();
+      });
+
+      slContrast.addEventListener("input", () => {
+        state.contrast = +slContrast.value;
+        valContrast.textContent = state.contrast.toFixed(2);
+        refreshAll();
+      });
+
+      slBright.addEventListener("input", () => {
+        state.brightness = +slBright.value;
+        valBright.textContent = state.brightness.toFixed(2);
+        refreshAll();
+      });
+
+      slMotion.addEventListener("input", () => {
+        state.motion = +slMotion.value;
+        valMotion.textContent = state.motion.toFixed(2);
+        buildCode();
+      });
+
+      themeSelect.addEventListener("change", () => {
+        state.theme = themeSelect.value;
+        refreshAll();
+      });
+
+      fontSelect.addEventListener("change", () => {
+        state.font = fontSelect.value;
+        buildCode();
+      });
+
+      rampInput.addEventListener("input", () => {
+        state.ramp = rampInput.value || " ";
+        refreshAll();
+      });
+
+      presetSelect.addEventListener("change", () => {
+        rampInput.value = presetSelect.value;
+        state.ramp = presetSelect.value;
+        refreshAll();
+      });
+
+      invertBtn.addEventListener("click", () => {
+        state.invert = !state.invert;
+        invertBtn.classList.toggle("active", state.invert);
+        refreshAll();
+      });
+
+      clearRampBtn.addEventListener("click", () => {
+        rampInput.value = " ";
+        state.ramp = " ";
+        rampInput.focus();
+        refreshAll();
+      });
+
+      kbToggleBtn.addEventListener("click", () => {
+        const open = kbDrawer.classList.toggle("open");
+        kbToggleBtn.classList.toggle("active", open);
+      });
+
+      langSelect.addEventListener("change", buildCode);
+
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(codeView.value);
+          copyBtn.textContent = "Copied";
+          setTimeout(() => (copyBtn.textContent = "Copy"), 1100);
+        } catch {
+          codeView.select();
+          document.execCommand("copy");
+        }
+      });
+
+      downloadBtn.addEventListener("click", () => {
+        const ext = { html: "html", js: "js", py: "py", c: "c", cpp: "cpp", rust: "rs" }[langSelect.value] || "txt";
+        const name = langSelect.value === "html" ? "index.html" : `${state.fileName || "glyph_art"}.${ext}`;
+        const blob = new Blob([codeView.value], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      // Main Render Loop
+      function loop(ms) {
+        const t = ms * 0.001;
+        if (!state.paused) {
+          if (state.mode === "video" && activeVideo && activeVideo.readyState >= 2) {
+            sampleFromDrawable(activeVideo, activeVideo.videoWidth, activeVideo.videoHeight);
+          } else if (state.mode === "audio" && analyserNode && freqData) {
+            analyserNode.getByteFrequencyData(freqData);
+            const norm = new Float32Array(64);
+            for (let i = 0; i < 64; i++) norm[i] = freqData[i] / 255;
+            buildProceduralFrame(t, norm);
+          } else if (state.mode === "demo") {
+            buildProceduralFrame(t, null);
+          }
+        }
+        drawStage(t);
+        requestAnimationFrame(loop);
+      }
+
+      buildProceduralFrame(0, null);
+      buildCode();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

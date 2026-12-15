@@ -3,56 +3,66 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GLYPH STUDIO — Media to Code</title>
+  <title>GLYPH STUDIO — Algorithmic ASCII & Code Workbench</title>
+  <meta name="description" content="Real-time procedural ASCII art and media-to-code studio. Clean code output in HTML, JavaScript, Python, C, and Rust." />
+  <meta name="theme-color" content="#080808" />
+  <meta property="og:title" content="GLYPH STUDIO — Algorithmic ASCII Workbench" />
+  <meta property="og:description" content="Procedural ASCII art, custom glyph keyboard, and clean readable code export in a single file." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23080808'/%3E%3Crect x='3' y='3' width='26' height='26' fill='none' stroke='%23f59e0b' stroke-width='1.5'/%3E%3Cpath d='M16 7 L25 16 L16 25 L7 16 Z' fill='none' stroke='%23f2ede4' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23f59e0b'/%3E%3C/svg%3E" />
   <style>
     :root {
-      --bg: #05070c;
-      --surface: rgba(12, 16, 24, 0.78);
-      --surface-solid: #0c1018;
-      --surface-2: rgba(20, 27, 39, 0.85);
-      --hairline: rgba(148, 178, 218, 0.14);
-      --hairline-strong: rgba(148, 178, 218, 0.28);
-      --text: #f1f5fb;
-      --muted: #8496b0;
-      --accent: #38bdf8;
-      --accent-glow: rgba(56, 189, 248, 0.22);
-      --gold: #f5b942;
+      --bg: #080808;
+      --panel: #0e0e0f;
+      --panel-2: #151517;
+      --line: #242427;
+      --line-strong: #3a3a40;
+      --text: #f2ede4;
+      --muted: #8a867e;
+      --accent: #f59e0b;
+      --accent-dim: rgba(245, 158, 11, 0.14);
+      --danger: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     html, body {
       min-height: 100vh;
-      background:
-        radial-gradient(900px 500px at 15% -10%, rgba(56, 189, 248, 0.09), transparent 60%),
-        radial-gradient(700px 420px at 88% 105%, rgba(245, 185, 66, 0.06), transparent 60%),
-        var(--bg);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.06), transparent 52%),
+        linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+      background-size: 100% 100%, 40px 40px, 40px 40px;
       color: var(--text);
-      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.45;
       -webkit-font-smoothing: antialiased;
     }
 
-    .shell {
-      max-width: 1400px;
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      padding: 14px;
+      gap: 12px;
+      max-width: 1600px;
       margin: 0 auto;
-      padding: 18px 22px 28px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
     }
 
-    /* Top Minimal Bar */
-    header {
+    /* Top Architectural Bar */
+    .topbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 12px 16px;
-      background: var(--surface);
-      backdrop-filter: blur(16px);
-      border: 1px solid var(--hairline);
-      border-radius: 14px;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--panel);
+      border: 1px solid var(--line);
     }
 
     .brand {
@@ -61,1013 +71,1429 @@
       gap: 10px;
     }
 
-    .brand-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 14px var(--accent);
+    .brand-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text);
     }
 
-    .brand h1 {
-      font-size: 14px;
-      font-weight: 700;
-      letter-spacing: 0.12em;
+    .brand-sub {
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
     }
 
-    .brand span {
-      font-size: 12px;
-      color: var(--muted);
-      letter-spacing: 0.02em;
-    }
-
-    .actions {
+    .bar-group {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .btn, select {
-      appearance: none;
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--hairline);
-      border-radius: 9px;
-      padding: 7px 12px;
-      font-size: 12.5px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.16s ease;
-      display: inline-flex;
       align-items: center;
       gap: 6px;
     }
 
-    .btn:hover, select:hover {
-      border-color: var(--hairline-strong);
-      background: rgba(30, 40, 58, 0.9);
+    .tab-strip {
+      display: inline-flex;
+      border: 1px solid var(--line);
+      background: var(--bg);
     }
 
-    .btn.accent {
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      border-right: 1px solid var(--line);
+      padding: 6px 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+
+    .tab-btn:last-child { border-right: none; }
+    .tab-btn:hover { color: var(--text); background: var(--panel-2); }
+    .tab-btn.active { background: var(--accent-dim); color: var(--accent); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--line-strong);
+      padding: 6px 11px;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn.primary {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .btn.primary:hover {
       background: var(--accent);
-      color: #031019;
-      border-color: transparent;
-      font-weight: 700;
-      box-shadow: 0 0 20px var(--accent-glow);
-    }
-
-    .btn.accent:hover {
-      filter: brightness(1.08);
+      color: #080808;
     }
 
     .btn.active {
+      background: var(--accent);
       border-color: var(--accent);
-      color: var(--accent);
-      background: rgba(56, 189, 248, 0.12);
+      color: #080808;
+      font-weight: 700;
     }
 
-    .file-wrap {
-      position: relative;
-      overflow: hidden;
-    }
-
-    .file-wrap input[type="file"] {
+    .file-btn { position: relative; overflow: hidden; width: 100%; }
+    .file-btn input[type="file"] {
       position: absolute;
       inset: 0;
       opacity: 0;
       cursor: pointer;
     }
 
-    /* Main Split Stage */
-    .workspace {
+    /* Main 3-Column Editorial Workbench */
+    .workbench {
       display: grid;
-      grid-template-columns: 1.25fr 0.95fr;
-      gap: 16px;
-      align-items: stretch;
+      grid-template-columns: 290px minmax(360px, 1.3fr) minmax(320px, 0.95fr);
+      gap: 12px;
+      min-height: 0;
     }
 
-    @media (max-width: 1020px) {
-      .workspace { grid-template-columns: 1fr; }
-    }
-
-    .pane {
-      background: var(--surface);
-      backdrop-filter: blur(16px);
-      border: 1px solid var(--hairline);
-      border-radius: 16px;
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
       display: flex;
       flex-direction: column;
+      min-height: 0;
       overflow: hidden;
     }
 
-    .pane-bar {
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--hairline);
+    .panel-head {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      font-size: 11.5px;
-      color: var(--muted);
-    }
-
-    .viewport {
-      position: relative;
-      flex: 1;
-      min-height: 430px;
-      background: #030408;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 14px;
-    }
-
-    .viewport.dragover {
-      outline: 1px dashed var(--accent);
-      outline-offset: -8px;
-      background: rgba(56, 189, 248, 0.05);
-    }
-
-    canvas#stage {
-      max-width: 100%;
-      max-height: 460px;
-      border-radius: 8px;
-      background: #030408;
-    }
-
-    .drop-hint {
-      position: absolute;
-      bottom: 14px;
-      right: 16px;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--line);
+      background: #0b0b0c;
       font-size: 11px;
-      color: rgba(132, 150, 176, 0.65);
-      pointer-events: none;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text);
     }
 
-    /* Minimal Tuning Strip */
-    .tuner {
-      padding: 12px 14px;
-      border-top: 1px solid var(--hairline);
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-      gap: 10px 14px;
-      background: rgba(8, 11, 17, 0.6);
+    .panel-head span.meta {
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      text-transform: none;
+      font-size: 11px;
     }
 
-    .control {
+    /* Left Controls */
+    .controls-body {
+      padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      font-size: 11px;
-      color: var(--muted);
+      gap: 14px;
+      overflow-y: auto;
+      flex: 1;
     }
 
-    .control-top {
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .section:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .label-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      font-size: 10.5px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--muted);
     }
 
-    .control-top strong {
+    .label-row strong {
       color: var(--text);
       font-weight: 600;
       font-variant-numeric: tabular-nums;
     }
 
-    input[type="range"] {
+    select, input[type="text"] {
       width: 100%;
-      accent-color: var(--accent);
-      cursor: pointer;
-      height: 4px;
-    }
-
-    /* Glyph & Symbol Keyboard Drawer */
-    .glyph-bar {
-      padding: 12px 14px;
-      border-top: 1px solid var(--hairline);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      background: rgba(7, 10, 16, 0.85);
-    }
-
-    .ramp-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .ramp-input {
-      flex: 1;
-      min-width: 180px;
-      background: #04060b;
+      background: var(--bg);
       color: var(--text);
-      border: 1px solid var(--hairline-strong);
-      border-radius: 8px;
-      padding: 7px 11px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 13.5px;
-      letter-spacing: 0.14em;
+      border: 1px solid var(--line-strong);
+      padding: 7px 9px;
+      font-family: var(--mono);
+      font-size: 11.5px;
       outline: none;
     }
 
-    .ramp-input:focus {
+    select:focus, input[type="text"]:focus {
       border-color: var(--accent);
-      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.15);
     }
 
-    .keyboard-drawer {
-      display: none;
-      flex-direction: column;
-      gap: 8px;
-      padding-top: 6px;
-      border-top: 1px solid var(--hairline);
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 2px;
+      background: var(--line-strong);
+      outline: none;
+      cursor: pointer;
     }
 
-    .keyboard-drawer.open {
-      display: flex;
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 10px;
+      height: 10px;
+      background: var(--accent);
+      border: 1px solid #080808;
+      cursor: pointer;
     }
 
+    input[type="range"]::-moz-range-thumb {
+      width: 10px;
+      height: 10px;
+      background: var(--accent);
+      border: 1px solid #080808;
+      border-radius: 0;
+      cursor: pointer;
+    }
+
+    .media-note {
+      font-size: 10.5px;
+      color: var(--muted);
+      min-height: 16px;
+    }
+
+    .media-note.error { color: var(--danger); }
+
+    .mini-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    /* Built-in Symbol Keyboard */
     .kb-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
     }
 
     .kb-tab {
-      background: transparent;
-      border: 1px solid var(--hairline);
+      background: var(--bg);
       color: var(--muted);
-      border-radius: 6px;
-      padding: 4px 9px;
-      font-size: 11px;
+      border: 1px solid var(--line);
+      padding: 4px 2px;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
       cursor: pointer;
     }
 
     .kb-tab.active {
-      background: rgba(56, 189, 248, 0.15);
       border-color: var(--accent);
-      color: var(--text);
+      color: var(--accent);
+      background: var(--accent-dim);
     }
 
-    .kb-keys {
+    .kb-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(32px, 1fr));
-      gap: 4px;
-      max-height: 156px;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 3px;
+      max-height: 138px;
       overflow-y: auto;
-      padding-right: 2px;
     }
 
-    .key-btn {
-      height: 30px;
-      background: #0b0f18;
+    .kb-key {
+      height: 26px;
+      background: var(--bg);
       color: var(--text);
-      border: 1px solid var(--hairline);
-      border-radius: 6px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 14px;
+      border: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 12.5px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
+      transition: border-color 0.1s ease, color 0.1s ease;
     }
 
-    .key-btn:hover {
-      background: rgba(56, 189, 248, 0.18);
+    .kb-key:hover {
       border-color: var(--accent);
-      transform: translateY(-1px);
+      color: var(--accent);
+      background: var(--panel-2);
     }
 
-    .key-btn:active {
-      transform: scale(0.95);
-    }
-
-    /* Code Output Pane */
-    textarea#codeView {
+    /* Center Stage */
+    .stage-wrap {
       flex: 1;
-      width: 100%;
-      min-height: 520px;
-      background: #04060a;
-      color: #d3e6ff;
-      border: none;
-      outline: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.05), transparent 65%),
+        #050506;
       padding: 16px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12px;
-      line-height: 1.55;
-      resize: none;
+      overflow: hidden;
     }
 
-    .media-transport {
-      display: none;
+    .stage-wrap.dragover {
+      outline: 1px dashed var(--accent);
+      outline-offset: -10px;
+    }
+
+    .telemetry {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
       align-items: center;
       gap: 8px;
+      pointer-events: none;
+      z-index: 2;
     }
 
-    .media-transport.visible {
-      display: inline-flex;
+    .pill {
+      background: rgba(8, 8, 8, 0.85);
+      border: 1px solid var(--line);
+      padding: 4px 8px;
+      font-size: 10.5px;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      pointer-events: auto;
+    }
+
+    .pill b { color: var(--accent); font-weight: 600; }
+
+    .frame-box {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+
+    .frame-box.reel-mode {
+      width: auto;
+      height: min(640px, 76vh);
+      aspect-ratio: 9 / 16;
+      border: 1px solid var(--accent);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25), 0 24px 60px rgba(0, 0, 0, 0.85);
+      background: #040405;
+      position: relative;
+    }
+
+    canvas#stage {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Right Clean Code View */
+    .code-area {
+      flex: 1;
+      width: 100%;
+      min-height: 460px;
+      background: #070708;
+      color: #e6dfd3;
+      border: none;
+      outline: none;
+      padding: 14px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.6;
+      resize: none;
+      tab-size: 2;
+      white-space: pre;
+      overflow: auto;
+    }
+
+    .code-foot {
+      padding: 8px 12px;
+      border-top: 1px solid var(--line);
+      background: #0b0b0c;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    /* Clean Recording Mode (Press H) */
+    body.clean-mode .topbar,
+    body.clean-mode .panel.left-pane,
+    body.clean-mode .panel.right-pane {
+      display: none;
+    }
+    body.clean-mode .app { padding: 0; }
+    body.clean-mode .workbench {
+      grid-template-columns: 1fr;
+      height: 100vh;
+    }
+    body.clean-mode .panel { border: none; }
+
+    @media (max-width: 1120px) {
+      .workbench { grid-template-columns: 270px 1fr; }
+      .panel.right-pane { grid-column: 1 / -1; min-height: 360px; }
+    }
+
+    @media (max-width: 760px) {
+      .workbench { grid-template-columns: 1fr; }
+      .stage-wrap { min-height: 380px; }
     }
   </style>
 </head>
 <body>
-  <div class="shell">
-    <header>
+  <div class="app">
+    <header class="topbar">
       <div class="brand">
-        <div class="brand-dot"></div>
-        <h1>Glyph Studio</h1>
-        <span id="statusBadge">Photo · Video · MP3 → Clean Code</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" stroke="#f59e0b" stroke-width="1.5"/>
+          <path d="M12 5 L19 12 L12 19 L5 12 Z" stroke="#f2ede4" stroke-width="1.3"/>
+          <circle cx="12" cy="12" r="2" fill="#f59e0b"/>
+        </svg>
+        <div>
+          <div class="brand-title">GLYPH STUDIO</div>
+          <div class="brand-sub">Algorithmic ASCII &amp; Clean Code Workbench</div>
+        </div>
       </div>
 
-      <div class="actions">
-        <label class="btn accent file-wrap">
-          + Open Media
-          <input id="fileInput" type="file" accept="image/*,video/*,audio/mpeg,audio/mp3,audio/*" />
-        </label>
-
-        <div class="media-transport" id="transportBar">
-          <button class="btn" id="playToggle">Pause</button>
+      <div class="bar-group">
+        <div class="tab-strip" id="langTabs" role="tablist" aria-label="Output language">
+          <button class="tab-btn active" data-lang="html">HTML+CSS+JS</button>
+          <button class="tab-btn" data-lang="js">JS</button>
+          <button class="tab-btn" data-lang="py">Python</button>
+          <button class="tab-btn" data-lang="c">C</button>
+          <button class="tab-btn" data-lang="rust">Rust</button>
         </div>
-
-        <select id="langSelect" title="Output Language">
-          <option value="html" selected>HTML + Inline CSS + JS</option>
-          <option value="js">JavaScript</option>
-          <option value="py">Python</option>
-          <option value="c">C</option>
-          <option value="cpp">C++</option>
-          <option value="rust">Rust</option>
-        </select>
-
-        <button class="btn" id="copyBtn">Copy</button>
-        <button class="btn" id="downloadBtn">Download</button>
+        <button class="btn" id="btnReel" title="Toggle 9:16 Instagram Reel framing">9:16 Reel</button>
+        <button class="btn" id="btnSnap" title="Save crisp PNG frame">Snap PNG</button>
+        <button class="btn primary" id="btnCopy">Copy Code</button>
+        <button class="btn" id="btnDownload">Download</button>
       </div>
     </header>
 
-    <main class="workspace">
-      <!-- Left: Live Preview, Editing & Custom Glyph Keyboard -->
-      <section class="pane">
-        <div class="pane-bar">
-          <span id="sourceLabel">Live Generative Canvas · Drop any Photo, Video, or MP3</span>
-          <span id="gridMeta">96 × 54 cells</span>
+    <main class="workbench">
+      <!-- Left: Workbench & Controls -->
+      <aside class="panel left-pane">
+        <div class="panel-head">
+          <span>Workbench</span>
+          <span class="meta" id="modeBadge">PROCEDURAL</span>
         </div>
 
-        <div class="viewport" id="dropZone">
-          <canvas id="stage" width="840" height="480"></canvas>
-          <div class="drop-hint">Drag & drop file anywhere here</div>
-        </div>
-
-        <div class="tuner">
-          <div class="control">
-            <div class="control-top"><span>Density</span><strong id="valCols">96</strong></div>
-            <input id="slCols" type="range" min="48" max="140" step="4" value="96" />
-          </div>
-          <div class="control">
-            <div class="control-top"><span>Contrast</span><strong id="valContrast">1.15</strong></div>
-            <input id="slContrast" type="range" min="0.5" max="2.4" step="0.05" value="1.15" />
-          </div>
-          <div class="control">
-            <div class="control-top"><span>Brightness</span><strong id="valBright">0.00</strong></div>
-            <input id="slBright" type="range" min="-0.35" max="0.35" step="0.02" value="0.00" />
-          </div>
-          <div class="control">
-            <div class="control-top"><span>Motion</span><strong id="valMotion">0.35</strong></div>
-            <input id="slMotion" type="range" min="0" max="1.5" step="0.05" value="0.35" />
-          </div>
-          <div class="control">
-            <div class="control-top"><span>Color Theme</span></div>
-            <select id="themeSelect">
-              <option value="original" selected>Original RGB</option>
-              <option value="ice">Glacial Cyan</option>
-              <option value="gold">Solar Amber</option>
-              <option value="violet">Ultraviolet</option>
-              <option value="mono">Pure White</option>
-            </select>
-          </div>
-          <div class="control">
-            <div class="control-top"><span>Font Style</span></div>
-            <select id="fontSelect">
-              <option value="mono" selected>Modern Mono</option>
-              <option value="courier">Courier Classic</option>
-              <option value="bold">Heavy Bold</option>
-              <option value="wide">Wide Glyph</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="glyph-bar">
-          <div class="ramp-row">
-            <input id="rampInput" class="ramp-input" type="text" value=" .:-=+*#%@" title="Characters from dark to bright" />
-            <select id="presetSelect" title="Character Presets">
-              <option value=" .:-=+*#%@">Classic ASCII</option>
-              <option value=" ░▒▓█">Blocks</option>
-              <option value=" ·✧✦◈❖">Stars & Gems</option>
-              <option value=" .·:;+xX#">Fine Grain</option>
-              <option value=" 01">Binary</option>
-              <option value=" ─│┼╋█">Circuit</option>
-            </select>
-            <button class="btn" id="invertBtn" title="Invert dark/bright mapping">Invert</button>
-            <button class="btn" id="clearRampBtn" title="Clear character input">Clear</button>
-            <button class="btn active" id="kbToggleBtn">Glyph Keyboard</button>
+        <div class="controls-body">
+          <div class="section">
+            <label class="btn primary file-btn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+              Open Media (Max 1:00)
+              <input id="mediaInput" type="file" accept="image/*,video/*,audio/mpeg,audio/mp3,audio/*" />
+            </label>
+            <div class="mini-row">
+              <button class="btn" id="btnPlay">Pause</button>
+              <button class="btn" id="btnReset">Reset</button>
+            </div>
+            <div class="media-note" id="mediaNote">Photo, Video (&le;60s), or MP3. Drop onto stage anytime.</div>
           </div>
 
-          <div class="keyboard-drawer open" id="kbDrawer">
+          <div class="section">
+            <div class="label-row"><span>Algorithm</span></div>
+            <select id="selAlgo">
+              <option value="vortex" selected>01 · Parametric Vortex (Black Hole)</option>
+              <option value="crystal">02 · 12-Way Folded Crystal</option>
+              <option value="torus">03 · Orbital 3D Ring</option>
+              <option value="harmonic">04 · Solar Wave Harmonics</option>
+            </select>
+
+            <div class="label-row"><span>Color Field</span></div>
+            <select id="selColor">
+              <option value="ember" selected>Mono Ember (Amber)</option>
+              <option value="ivory">Ivory Noir (Monochrome)</option>
+              <option value="crimson">Crimson Forge</option>
+              <option value="jade">Jade Phosphor</option>
+              <option value="copper">Copper Rose</option>
+            </select>
+          </div>
+
+          <div class="section">
+            <div class="label-row"><span>Density (Cols)</span><strong id="vCols">84</strong></div>
+            <input id="rCols" type="range" min="48" max="128" step="4" value="84" />
+
+            <div class="label-row"><span>Harmonics</span><strong id="vHarm">6</strong></div>
+            <input id="rHarm" type="range" min="2" max="12" step="1" value="6" />
+
+            <div class="label-row"><span>Contrast</span><strong id="vCont">1.25</strong></div>
+            <input id="rCont" type="range" min="0.6" max="2.2" step="0.05" value="1.25" />
+
+            <div class="label-row"><span>Time Step</span><strong id="vSpeed">1.00</strong></div>
+            <input id="rSpeed" type="range" min="0" max="2.4" step="0.05" value="1.00" />
+          </div>
+
+          <div class="section">
+            <div class="label-row">
+              <span>Glyph Ramp</span>
+              <span style="display:flex;gap:8px;">
+                <a href="#" id="lnkInvert" style="color:var(--accent);text-decoration:none;">Invert</a>
+                <a href="#" id="lnkClear" style="color:var(--muted);text-decoration:none;">Clear</a>
+              </span>
+            </div>
+            <input id="txtRamp" type="text" value=" .:-=+*#%@" spellcheck="false" />
             <div class="kb-tabs" id="kbTabs"></div>
-            <div class="kb-keys" id="kbKeys"></div>
+            <div class="kb-grid" id="kbGrid"></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center: Live Projection -->
+      <section class="panel">
+        <div class="panel-head">
+          <span>Live Procedural Projection</span>
+          <span class="meta">Press H for clean recording view</span>
+        </div>
+
+        <div class="stage-wrap" id="dropZone">
+          <div class="telemetry">
+            <div class="pill" id="teleLeft"><b>●</b> t 00.00s · 60 fps</div>
+            <div class="pill" id="teleRight">84×46 · SDF-01</div>
+          </div>
+
+          <div class="frame-box" id="frameBox">
+            <canvas id="stage"></canvas>
           </div>
         </div>
       </section>
 
       <!-- Right: Clean Generated Source Code -->
-      <section class="pane">
-        <div class="pane-bar">
-          <span id="codeTitle">index.html · HTML + Inline CSS + JavaScript</span>
-          <span id="codeStats">0 lines</span>
+      <aside class="panel right-pane">
+        <div class="panel-head">
+          <span>Generated Clean Code</span>
+          <span class="meta" id="codeLangLabel">index.html</span>
         </div>
-        <textarea id="codeView" spellcheck="false"></textarea>
-      </section>
+        <textarea id="codeOut" class="code-area" spellcheck="false" readonly></textarea>
+        <div class="code-foot">
+          <span id="codeStats">0 lines · readable algorithmic output</span>
+          <span style="color:var(--accent);">NO RGB JUNK</span>
+        </div>
+      </aside>
     </main>
   </div>
 
   <script>
     (() => {
-      const KEYBOARD_GROUPS = {
-        "Shades & Blocks": [" ", ".", "·", ":", ";", "-", "=", "+", "*", "#", "%", "@", "░", "▒", "▓", "█", "▄", "▀", "▌", "▐", "■", "□", "▪", "▫"],
-        "Stars & Shapes": ["✦", "✧", "★", "☆", "✶", "✴", "✺", "✹", "❂", "◈", "◇", "◆", "❖", "●", "○", "◉", "◎", "◌", "◍", "▲", "△", "▼", "▽", "◀", "▶"],
-        "Lines & Box": ["─", "━", "│", "┃", "┌", "┐", "└", "┘", "├", "┤", "┬", "┴", "┼", "╋", "═", "║", "╔", "╗", "╚", "╝", "╬", "/", "\\", "|", "_", "~"],
-        "Math & Arrows": ["∞", "≈", "≠", "≤", "≥", "±", "×", "÷", "√", "∑", "∏", "∆", "∇", "∂", "∫", "∴", "∵", "→", "←", "↑", "↓", "↗", "↘", "↙", "↖", "⟳"],
-        "Letters A-Z": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".split(""),
-        "Digits & Punct": "0123456789!?&^$€£¥§¶†‡©®™()[]{}<>".split("")
+      const PALETTES = {
+        ember:   { name: "Mono Ember",   bg: "#050506", stops: [[42,22,8], [168,84,12], [245,158,11], [255,232,176]] },
+        ivory:   { name: "Ivory Noir",   bg: "#050506", stops: [[48,46,44], [122,118,112], [204,198,188], [248,244,236]] },
+        crimson: { name: "Crimson Forge",bg: "#060405", stops: [[58,12,18], [176,34,42], [242,102,48], [255,216,178]] },
+        jade:    { name: "Jade Phosphor",bg: "#040706", stops: [[12,46,34], [24,132,90], [64,216,144], [212,255,232]] },
+        copper:  { name: "Copper Rose",  bg: "#060506", stops: [[52,22,30], [164,78,86], [234,148,132], [255,232,222]] }
       };
 
-      const FONT_STACKS = {
-        mono: { css: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', weight: '500', scale: 1.15 },
-        courier: { css: '"Courier New", Courier, monospace', weight: '600', scale: 1.18 },
-        bold: { css: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', weight: '800', scale: 1.15 },
-        wide: { css: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', weight: '600', scale: 1.32 }
+      const KEYBOARD = {
+        "ASCII":  [" ", ".", ":", "-", "=", "+", "*", "#", "%", "@", "~", "^", "/", "\\", "|", "_"],
+        "Blocks": [" ", "░", "▒", "▓", "█", "▄", "▀", "▌", "▐", "■", "□", "▪", "▫", "◼", "◻", "▬"],
+        "Stars":  ["·", "✧", "✦", "★", "☆", "✶", "✴", "✺", "◈", "◇", "◆", "❖", "●", "○", "◉", "◎"],
+        "Lines":  ["─", "━", "│", "┃", "┌", "┐", "└", "┘", "├", "┤", "┬", "┴", "┼", "╋", "═", "║"],
+        "Math":   ["∞", "≈", "≠", "≤", "≥", "±", "×", "÷", "√", "∑", "∆", "∇", "∂", "∫", "→", "↗"],
+        "A-Z":    "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")
       };
 
       const state = {
-        mode: "demo",
-        fileName: "nebula_wave",
-        cols: 96,
-        rows: 54,
-        contrast: 1.15,
-        brightness: 0.0,
-        motion: 0.35,
-        theme: "original",
-        font: "mono",
+        mode: "algo",          // "algo" | "image" | "video" | "audio"
+        algo: "vortex",
+        color: "ember",
+        lang: "html",
+        cols: 84,
+        rows: 46,
+        harmonics: 6,
+        contrast: 1.25,
+        speed: 1.0,
         ramp: " .:-=+*#%@",
         invert: false,
         paused: false,
-        cells: [],
-        audioBars: []
+        reelMode: false,
+        fileName: "glyph_work",
+        audioHarmonics: [0.65, 0.82, 0.54, 0.91, 0.72, 0.48, 0.62, 0.79, 0.44, 0.58, 0.39, 0.52, 0.35, 0.41, 0.28, 0.33],
+        mediaAsciiLines: []
       };
 
+      // DOM refs
       const stage = document.getElementById("stage");
       const ctx = stage.getContext("2d");
+      const frameBox = document.getElementById("frameBox");
+      const dropZone = document.getElementById("dropZone");
       const sampler = document.createElement("canvas");
       const sctx = sampler.getContext("2d", { willReadFrequently: true });
 
-      const fileInput = document.getElementById("fileInput");
-      const dropZone = document.getElementById("dropZone");
-      const transportBar = document.getElementById("transportBar");
-      const playToggle = document.getElementById("playToggle");
-      const langSelect = document.getElementById("langSelect");
-      const copyBtn = document.getElementById("copyBtn");
-      const downloadBtn = document.getElementById("downloadBtn");
-      const sourceLabel = document.getElementById("sourceLabel");
-      const gridMeta = document.getElementById("gridMeta");
-      const statusBadge = document.getElementById("statusBadge");
-
-      const slCols = document.getElementById("slCols");
-      const slContrast = document.getElementById("slContrast");
-      const slBright = document.getElementById("slBright");
-      const slMotion = document.getElementById("slMotion");
-      const valCols = document.getElementById("valCols");
-      const valContrast = document.getElementById("valContrast");
-      const valBright = document.getElementById("valBright");
-      const valMotion = document.getElementById("valMotion");
-      const themeSelect = document.getElementById("themeSelect");
-      const fontSelect = document.getElementById("fontSelect");
-
-      const rampInput = document.getElementById("rampInput");
-      const presetSelect = document.getElementById("presetSelect");
-      const invertBtn = document.getElementById("invertBtn");
-      const clearRampBtn = document.getElementById("clearRampBtn");
-      const kbToggleBtn = document.getElementById("kbToggleBtn");
-      const kbDrawer = document.getElementById("kbDrawer");
+      const mediaInput = document.getElementById("mediaInput");
+      const mediaNote = document.getElementById("mediaNote");
+      const modeBadge = document.getElementById("modeBadge");
+      const selAlgo = document.getElementById("selAlgo");
+      const selColor = document.getElementById("selColor");
+      const rCols = document.getElementById("rCols");
+      const rHarm = document.getElementById("rHarm");
+      const rCont = document.getElementById("rCont");
+      const rSpeed = document.getElementById("rSpeed");
+      const vCols = document.getElementById("vCols");
+      const vHarm = document.getElementById("vHarm");
+      const vCont = document.getElementById("vCont");
+      const vSpeed = document.getElementById("vSpeed");
+      const txtRamp = document.getElementById("txtRamp");
       const kbTabs = document.getElementById("kbTabs");
-      const kbKeys = document.getElementById("kbKeys");
-
-      const codeView = document.getElementById("codeView");
-      const codeTitle = document.getElementById("codeTitle");
+      const kbGrid = document.getElementById("kbGrid");
+      const teleLeft = document.getElementById("teleLeft");
+      const teleRight = document.getElementById("teleRight");
+      const codeOut = document.getElementById("codeOut");
+      const codeLangLabel = document.getElementById("codeLangLabel");
       const codeStats = document.getElementById("codeStats");
+      const btnPlay = document.getElementById("btnPlay");
+      const btnReset = document.getElementById("btnReset");
+      const btnReel = document.getElementById("btnReel");
+      const btnSnap = document.getElementById("btnSnap");
+      const btnCopy = document.getElementById("btnCopy");
+      const btnDownload = document.getElementById("btnDownload");
 
       let activeImg = null;
       let activeVideo = null;
       let audioCtx = null;
-      let audioSourceNode = null;
-      let analyserNode = null;
-      let audioBuffer = null;
-      let freqData = null;
+      let audioSrc = null;
+      let analyser = null;
+      let freqBuf = null;
+      let currentKbTab = "ASCII";
 
-      // Build Interactive Symbol Keyboard
-      let currentTab = Object.keys(KEYBOARD_GROUPS)[0];
+      const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+      const smooth = (x) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
 
+      // Build Symbol Keyboard
       function renderKeyboard() {
         kbTabs.innerHTML = "";
-        Object.keys(KEYBOARD_GROUPS).forEach((group) => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "kb-tab" + (group === currentTab ? " active" : "");
-          btn.textContent = group;
-          btn.onclick = () => {
-            currentTab = group;
-            renderKeyboard();
-          };
-          kbTabs.appendChild(btn);
+        Object.keys(KEYBOARD).forEach((name) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "kb-tab" + (name === currentKbTab ? " active" : "");
+          b.textContent = name;
+          b.onclick = () => { currentKbTab = name; renderKeyboard(); };
+          kbTabs.appendChild(b);
         });
-
-        kbKeys.innerHTML = "";
-        KEYBOARD_GROUPS[currentTab].forEach((sym) => {
-          const key = document.createElement("button");
-          key.type = "button";
-          key.className = "key-btn";
-          key.textContent = sym === " " ? "␣" : sym;
-          key.title = sym === " " ? "Space" : `Insert ${sym}`;
-          key.onclick = () => {
-            rampInput.value += sym;
-            state.ramp = rampInput.value || " ";
-            refreshAll();
+        kbGrid.innerHTML = "";
+        KEYBOARD[currentKbTab].forEach((sym) => {
+          const k = document.createElement("button");
+          k.type = "button";
+          k.className = "kb-key";
+          k.textContent = sym === " " ? "␣" : sym;
+          k.title = sym === " " ? "Space" : `Add ${sym}`;
+          k.onclick = () => {
+            txtRamp.value += sym;
+            state.ramp = txtRamp.value || " ";
+            syncCode();
           };
-          kbKeys.appendChild(key);
+          kbGrid.appendChild(k);
         });
       }
       renderKeyboard();
 
+      // Color ramp interpolation
+      let colorLUT = new Array(32);
+      function rebuildLUT() {
+        const stops = PALETTES[state.color].stops;
+        for (let i = 0; i < 32; i++) {
+          const u = i / 31;
+          const seg = Math.min(stops.length - 2, Math.floor(u * (stops.length - 1)));
+          const f = u * (stops.length - 1) - seg;
+          const a = stops[seg], b = stops[seg + 1];
+          const r = Math.round(a[0] + (b[0] - a[0]) * f);
+          const g = Math.round(a[1] + (b[1] - a[1]) * f);
+          const bl = Math.round(a[2] + (b[2] - a[2]) * f);
+          colorLUT[i] = `rgb(${r},${g},${bl})`;
+        }
+      }
+      rebuildLUT();
+
       function stopMedia() {
-        if (activeVideo) {
-          activeVideo.pause();
-          activeVideo.src = "";
-          activeVideo = null;
-        }
-        if (audioSourceNode) {
-          try { audioSourceNode.stop(); } catch {}
-          audioSourceNode.disconnect();
-          audioSourceNode = null;
-        }
+        if (activeVideo) { activeVideo.pause(); activeVideo.src = ""; activeVideo = null; }
+        if (audioSrc) { try { audioSrc.stop(); } catch {} audioSrc.disconnect(); audioSrc = null; }
         activeImg = null;
-        analyserNode = null;
-        transportBar.classList.remove("visible");
-        state.paused = false;
-        playToggle.textContent = "Pause";
+        analyser = null;
       }
 
-      function applyThemeColor(r, g, b, lum) {
-        if (state.theme === "original") return [r, g, b];
-        if (state.theme === "ice") return [Math.round(45 + 195 * lum), Math.round(165 + 90 * lum), 255];
-        if (state.theme === "gold") return [255, Math.round(135 + 115 * lum), Math.round(35 + 170 * lum)];
-        if (state.theme === "violet") return [Math.round(145 + 110 * lum), Math.round(70 + 145 * lum), 255];
-        const v = Math.round(60 + 195 * lum);
-        return [v, v, v];
+      function computeRows() {
+        const rect = frameBox.getBoundingClientRect();
+        const aspect = rect.height / Math.max(rect.width, 1);
+        state.rows = clamp(Math.round(state.cols * aspect * 0.56), 24, 96);
       }
 
-      function adjustTone(lum) {
-        let v = (lum - 0.5) * state.contrast + 0.5 + state.brightness;
-        v = v < 0 ? 0 : v > 1 ? 1 : v;
-        return state.invert ? 1 - v : v;
+      function resizeCanvas() {
+        const rect = frameBox.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        stage.width = Math.max(300, Math.floor(rect.width * dpr));
+        stage.height = Math.max(240, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        computeRows();
       }
 
-      function sampleFromDrawable(el, natW, natH) {
+      // Procedural field evaluator (clean math used identically in generated code)
+      function evalAlgoField(nx, ny, t) {
+        const r = Math.hypot(nx, ny);
+        const th = Math.atan2(ny, nx);
+        const h = state.harmonics;
+
+        if (state.algo === "vortex") {
+          if (r < 0.22) return 0;
+          const halo = Math.exp(-Math.pow((r - 0.28) / 0.055, 2)) * (0.72 + 0.35 * Math.cos(th - 0.5));
+          const dy = ny / 0.28;
+          const dr = Math.hypot(nx, dy);
+          const swirl = 0.5 + 0.5 * Math.sin(Math.atan2(dy, nx) * Math.max(2, Math.round(h / 2)) - t * 2.4 + dr * 11.0);
+          const disk = Math.exp(-Math.pow((dr - 0.56) / 0.19, 2)) * (0.58 + 0.42 * swirl) * (0.68 + 0.42 * (-Math.cos(th)));
+          return Math.max(halo * 1.15, ny < 0 && r < 0.26 ? 0 : disk);
+        }
+
+        if (state.algo === "crystal") {
+          const sector = (Math.PI * 2) / Math.max(4, h);
+          const a = (((th - t * 0.25) % sector) + sector) % sector;
+          const f = Math.min(a, sector - a);
+          const u = r * Math.cos(f);
+          const v = r * Math.sin(f);
+          const arm = Math.exp(-Math.pow(v / 0.032, 2)) * smooth((0.88 - u) / 0.12);
+          const branch = Math.exp(-Math.pow((Math.abs(v - (u - 0.28) * 1.35)) / 0.035, 2)) * (u > 0.25 && u < 0.72 ? 0.85 : 0);
+          const hex = Math.exp(-Math.pow((r * Math.cos(sector * 0.5 - f) - 0.18) / 0.025, 2));
+          const glint = 0.78 + 0.22 * Math.sin(r * 14 - t * 3.2);
+          return Math.max(arm, branch, hex * 0.9) * glint;
+        }
+
+        if (state.algo === "torus") {
+          const rot = t * 0.9;
+          const x = nx * Math.cos(rot) - ny * 0.35 * Math.sin(rot);
+          const ring = Math.exp(-Math.pow((Math.hypot(x, ny * 1.35) - 0.52) / 0.12, 2));
+          const facets = 0.55 + 0.45 * Math.sin(th * h + t * 2.8);
+          const crown = Math.exp(-Math.pow((Math.hypot(nx, ny + 0.56) - 0.16) / 0.055, 2)) * (0.7 + 0.3 * Math.cos(th * 8 - t * 4));
+          return Math.max(ring * facets, crown * 1.15);
+        }
+
+        // Solar Wave Harmonics (also driven by MP3 harmonics in audio mode)
+        const wave = Math.sin(nx * h * 1.3 + t * 2.2) * 0.32 * Math.cos(nx * 2.1 - t * 1.1);
+        const ribbon = Math.exp(-Math.pow((ny - wave) / 0.14, 2));
+        const pulse = 0.65 + 0.35 * Math.sin(r * 10 - t * 3.0);
+        return ribbon * pulse;
+      }
+
+      // Sample Photo / Video to compact readable ASCII lines
+      function sampleMediaToGrid(drawable, nw, nh) {
         const cols = state.cols;
-        const aspect = natH / Math.max(natW, 1);
-        const rows = Math.max(18, Math.round(cols * aspect * 0.55));
-        state.rows = rows;
-
+        const rows = state.rows;
         sampler.width = cols;
         sampler.height = rows;
         sctx.clearRect(0, 0, cols, rows);
-        sctx.drawImage(el, 0, 0, cols, rows);
+        const scale = Math.min(cols / Math.max(nw, 1), rows / Math.max(nh, 1));
+        const dw = nw * scale, dh = nh * scale;
+        sctx.drawImage(drawable, (cols - dw) * 0.5, (rows - dh) * 0.5, dw, dh);
+        const data = sctx.getImageData(0, 0, cols, rows).data;
 
-        const px = sctx.getImageData(0, 0, cols, rows).data;
-        const ramp = Array.from(state.ramp.length ? state.ramp : " .:#@");
-        const cells = new Array(cols * rows);
-
-        for (let i = 0; i < cols * rows; i++) {
-          const r = px[i * 4];
-          const g = px[i * 4 + 1];
-          const b = px[i * 4 + 2];
-          const a = px[i * 4 + 3] / 255;
-          const rawLum = ((0.299 * r + 0.587 * g + 0.114 * b) / 255) * a;
-          const lum = adjustTone(rawLum);
-          const idx = Math.min(ramp.length - 1, Math.floor(lum * (ramp.length - 1)));
-          const [tr, tg, tb] = applyThemeColor(r, g, b, lum);
-          cells[i] = { ch: ramp[idx], r: tr, g: tg, b: tb, lum };
-        }
-        state.cells = cells;
-        gridMeta.textContent = `${cols} × ${rows} cells`;
-      }
-
-      function buildProceduralFrame(t, spectrum) {
-        const cols = state.cols;
-        const rows = 48;
-        state.rows = rows;
         const ramp = Array.from(state.ramp.length ? state.ramp : " .:-=+*#%@");
-        const cells = new Array(cols * rows);
+        const lines = [];
+        const lums = new Float32Array(cols * rows);
 
         for (let r = 0; r < rows; r++) {
-          const ny = (r / (rows - 1)) * 2 - 1;
+          let rowStr = "";
           for (let c = 0; c < cols; c++) {
-            const nx = (c / (cols - 1)) * 2 - 1;
-            const dist = Math.hypot(nx * 1.25, ny);
-            const ang = Math.atan2(ny, nx);
-
-            let rawLum = 0;
-            let baseR = 56, baseG = 189, baseB = 248;
-
-            if (spectrum && spectrum.length) {
-              const bandIdx = Math.floor((c / cols) * spectrum.length);
-              const amp = spectrum[bandIdx] || 0;
-              const wave = Math.sin(nx * 5 + t * 3.2) * 0.22 * amp;
-              const d = Math.abs(ny - wave);
-              rawLum = Math.max(0, 1 - d * (3.6 - amp * 1.8)) * (0.3 + 0.7 * amp);
-              baseR = Math.round(56 + 195 * (c / cols));
-              baseG = Math.round(170 + 75 * amp);
-              baseB = Math.round(250 - 150 * (c / cols));
-            } else {
-              const swirl = Math.sin(dist * 9.0 - t * 2.2 + ang * 3.0) * 0.5 + 0.5;
-              const ring = Math.exp(-Math.pow((dist - 0.52) / 0.28, 2));
-              rawLum = ring * (0.35 + 0.65 * swirl);
-              baseR = Math.round(45 + 190 * swirl);
-              baseG = Math.round(150 + 95 * ring);
-              baseB = 250;
-            }
-
-            const lum = adjustTone(rawLum);
-            const idx = Math.min(ramp.length - 1, Math.floor(lum * (ramp.length - 1)));
-            const [tr, tg, tb] = applyThemeColor(baseR, baseG, baseB, lum);
-            cells[r * cols + c] = { ch: ramp[idx], r: tr, g: tg, b: tb, lum };
+            const idx = (r * cols + c) * 4;
+            const raw = ((0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]) / 255) * (data[idx + 3] / 255);
+            let v = clamp((raw - 0.5) * state.contrast + 0.5, 0, 1);
+            if (state.invert) v = 1 - v;
+            lums[r * cols + c] = v;
+            rowStr += ramp[Math.min(ramp.length - 1, Math.floor(v * (ramp.length - 1)))];
           }
+          lines.push(rowStr);
         }
-        state.cells = cells;
-        gridMeta.textContent = `${cols} × ${rows} cells`;
+        state.mediaAsciiLines = lines;
+        return lums;
       }
 
-      function drawStage(t) {
-        const { cols, rows, cells } = state;
-        if (!cells.length) return;
+      function drawGrid(lums, t) {
+        const rect = frameBox.getBoundingClientRect();
+        const W = rect.width, H = rect.height;
+        const cols = state.cols, rows = state.rows;
+        const ramp = Array.from(state.ramp.length ? state.ramp : " .:-=+*#%@");
 
-        ctx.fillStyle = "#030408";
-        ctx.fillRect(0, 0, stage.width, stage.height);
+        ctx.fillStyle = PALETTES[state.color].bg;
+        ctx.fillRect(0, 0, W, H);
 
-        const cw = stage.width / cols;
-        const rh = stage.height / rows;
-        const fCfg = FONT_STACKS[state.font] || FONT_STACKS.mono;
-        const pxSize = Math.max(6, Math.min(cw * fCfg.scale, rh * 1.12));
-
-        ctx.font = `${fCfg.weight} ${pxSize.toFixed(1)}px ${fCfg.css}`;
+        const cw = W / cols;
+        const ch = H / rows;
+        const fontSize = Math.max(6, Math.min(cw * 1.45, ch * 1.05));
+        ctx.font = `${fontSize.toFixed(1)}px ${getComputedStyle(document.documentElement).getPropertyValue("--mono")}`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
         for (let r = 0; r < rows; r++) {
+          const py = (r + 0.5) * ch;
           for (let c = 0; c < cols; c++) {
-            const cell = cells[r * cols + c];
-            if (cell.ch === " " || cell.lum < 0.03) continue;
-            const wave = state.motion > 0
-              ? 1 - state.motion * 0.25 * (0.5 + 0.5 * Math.sin(t * 3.0 + c * 0.14 + r * 0.09))
-              : 1;
-            ctx.globalAlpha = Math.max(0.12, Math.min(1, wave));
-            ctx.fillStyle = `rgb(${cell.r},${cell.g},${cell.b})`;
-            ctx.fillText(cell.ch, (c + 0.5) * cw, (r + 0.5) * rh);
+            const v = lums[r * cols + c];
+            if (v < 0.045) continue;
+            const chIdx = Math.min(ramp.length - 1, Math.floor(v * (ramp.length - 1)));
+            const glyph = ramp[chIdx];
+            if (glyph === " ") continue;
+            ctx.fillStyle = colorLUT[Math.min(31, Math.floor(v * 31))];
+            ctx.fillText(glyph, (c + 0.5) * cw, py);
           }
         }
-        ctx.globalAlpha = 1;
       }
 
-      function escapeStr(s) {
-        return s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n");
+      // ---- Clean, Human-Readable Code Generator (NO giant RGB dumps)
+      function esc(str) {
+        return str.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
       }
 
-      function buildCode() {
-        const lang = langSelect.value;
-        const { cols, rows, cells, fileName, motion } = state;
-        if (!cells.length) return;
+      function getAlgoMathSnippet(lang) {
+        const h = state.harmonics;
+        if (lang === "py") {
+          if (state.algo === "vortex") {
+            return `def field(x, y, t):
+    r = math.hypot(x, y)
+    if r < 0.22: return 0.0
+    th = math.atan2(y, x)
+    halo = math.exp(-((r - 0.28) / 0.055) ** 2) * (0.72 + 0.35 * math.cos(th - 0.5))
+    dr = math.hypot(x, y / 0.28)
+    swirl = 0.5 + 0.5 * math.sin(math.atan2(y / 0.28, x) * ${Math.max(2, Math.round(h / 2))} - t * 2.4 + dr * 11.0)
+    disk = math.exp(-((dr - 0.56) / 0.19) ** 2) * (0.58 + 0.42 * swirl) * (0.68 - 0.42 * math.cos(th))
+    return max(halo * 1.15, 0.0 if (y < 0 and r < 0.26) else disk)`;
+          }
+          if (state.algo === "crystal") {
+            return `def field(x, y, t):
+    r, th = math.hypot(x, y), math.atan2(y, x)
+    sec = (math.pi * 2) / ${Math.max(4, h)}
+    a = (th - t * 0.25) % sec
+    f = min(a, sec - a)
+    u, v = r * math.cos(f), r * math.sin(f)
+    arm = math.exp(-(v / 0.032) ** 2) * max(0.0, min(1.0, (0.88 - u) / 0.12))
+    hex_r = math.exp(-((r * math.cos(sec * 0.5 - f) - 0.18) / 0.025) ** 2)
+    return max(arm, hex_r * 0.9) * (0.78 + 0.22 * math.sin(r * 14 - t * 3.2))`;
+          }
+          return `def field(x, y, t):
+    r, th = math.hypot(x, y), math.atan2(y, x)
+    wave = math.sin(x * ${(h * 1.3).toFixed(1)} + t * 2.2) * 0.32 * math.cos(x * 2.1 - t * 1.1)
+    return math.exp(-((y - wave) / 0.14) ** 2) * (0.65 + 0.35 * math.sin(r * 10 - t * 3.0))`;
+        }
 
-        const chars = escapeStr(cells.map((c) => c.ch).join(""));
-        const colors = cells.map((c) => `"rgb(${c.r},${c.g},${c.b})"`).join(",");
-        const fCfg = FONT_STACKS[state.font] || FONT_STACKS.mono;
+        // JS formula
+        if (state.mode === "audio") {
+          const bands = state.audioHarmonics.map((n) => n.toFixed(2)).join(", ");
+          return `const BANDS = [${bands}];
+function field(x, y, t) {
+  const idx = Math.floor(((x + 1) * 0.5) * BANDS.length);
+  const amp = BANDS[Math.max(0, Math.min(BANDS.length - 1, idx))];
+  const wave = Math.sin(x * ${h} + t * 2.6) * 0.35 * amp;
+  return Math.exp(-Math.pow((y - wave) / (0.08 + amp * 0.16), 2)) * (0.45 + 0.55 * amp);
+}`;
+        }
+        if (state.algo === "vortex") {
+          return `function field(x, y, t) {
+  const r = Math.hypot(x, y);
+  if (r < 0.22) return 0;
+  const th = Math.atan2(y, x);
+  const halo = Math.exp(-Math.pow((r - 0.28) / 0.055, 2)) * (0.72 + 0.35 * Math.cos(th - 0.5));
+  const dr = Math.hypot(x, y / 0.28);
+  const swirl = 0.5 + 0.5 * Math.sin(Math.atan2(y / 0.28, x) * ${Math.max(2, Math.round(h / 2))} - t * 2.4 + dr * 11);
+  const disk = Math.exp(-Math.pow((dr - 0.56) / 0.19, 2)) * (0.58 + 0.42 * swirl) * (0.68 - 0.42 * Math.cos(th));
+  return Math.max(halo * 1.15, (y < 0 && r < 0.26) ? 0 : disk);
+}`;
+        }
+        if (state.algo === "crystal") {
+          return `function field(x, y, t) {
+  const r = Math.hypot(x, y), th = Math.atan2(y, x);
+  const sec = (Math.PI * 2) / ${Math.max(4, h)};
+  const a = (((th - t * 0.25) % sec) + sec) % sec;
+  const f = Math.min(a, sec - a);
+  const u = r * Math.cos(f), v = r * Math.sin(f);
+  const arm = Math.exp(-Math.pow(v / 0.032, 2)) * Math.max(0, Math.min(1, (0.88 - u) / 0.12));
+  const hex = Math.exp(-Math.pow((r * Math.cos(sec * 0.5 - f) - 0.18) / 0.025, 2));
+  return Math.max(arm, hex * 0.9) * (0.78 + 0.22 * Math.sin(r * 14 - t * 3.2));
+}`;
+        }
+        if (state.algo === "torus") {
+          return `function field(x, y, t) {
+  const rot = t * 0.9, rx = x * Math.cos(rot) - y * 0.35 * Math.sin(rot);
+  const th = Math.atan2(y, x);
+  const ring = Math.exp(-Math.pow((Math.hypot(rx, y * 1.35) - 0.52) / 0.12, 2));
+  const crown = Math.exp(-Math.pow((Math.hypot(x, y + 0.56) - 0.16) / 0.055, 2));
+  return Math.max(ring * (0.55 + 0.45 * Math.sin(th * ${h} + t * 2.8)), crown * 1.15);
+}`;
+        }
+        return `function field(x, y, t) {
+  const r = Math.hypot(x, y);
+  const wave = Math.sin(x * ${(h * 1.3).toFixed(1)} + t * 2.2) * 0.32 * Math.cos(x * 2.1 - t * 1.1);
+  return Math.exp(-Math.pow((y - wave) / 0.14, 2)) * (0.65 + 0.35 * Math.sin(r * 10 - t * 3.0));
+}`;
+      }
+
+      function syncCode() {
+        const ramp = esc(state.ramp.length ? state.ramp : " .:-=+*#%@");
+        const pal = PALETTES[state.color];
+        const accentHex = colorLUT[22];
+        const brightHex = colorLUT[31];
+        const isMediaFrame = (state.mode === "image" || state.mode === "video") && state.mediaAsciiLines.length > 0;
+        const closeScript = "<" + "/script>";
 
         let code = "";
-        let label = "";
+        let extLabel = "index.html";
 
-        if (lang === "html") {
-          label = "index.html · HTML + Inline CSS + JavaScript";
-          code = `<!DOCTYPE html>
+        if (state.lang === "html") {
+          extLabel = "index.html";
+          if (isMediaFrame) {
+            const compactLines = state.mediaAsciiLines.slice(0, 40).map((l) => `    "${esc(l)}"`).join(",\n");
+            code = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${escapeStr(fileName)}</title>
+  <title>${esc(state.fileName)}</title>
 </head>
-<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#04060b;overflow:hidden;">
-  <canvas id="c" width="960" height="560" style="max-width:96vw;max-height:92vh;background:#04060b;border:1px solid rgba(148,178,218,0.18);border-radius:12px;"></canvas>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:${pal.bg};color:${accentHex};font-family:monospace;">
+  <pre id="art" style="margin:0;font-size:11px;line-height:1.05;letter-spacing:0.06em;text-shadow:0 0 12px ${accentHex};"></pre>
   <script>
-    const COLS = ${cols}, ROWS = ${rows}, MOTION = ${motion};
-    const CHARS = "${chars}";
-    const COLORS = [${colors}];
-    const canvas = document.getElementById("c");
-    const ctx = canvas.getContext("2d");
-
+    const FRAME = [
+${compactLines}
+    ];
+    const el = document.getElementById("art");
     function render(ms) {
-      const t = ms * 0.001;
-      ctx.fillStyle = "#04060b";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      const cw = canvas.width / COLS, rh = canvas.height / ROWS;
-      const size = Math.max(6, Math.min(cw * ${fCfg.scale}, rh * 1.12));
-      ctx.font = \`${fCfg.weight} \${size.toFixed(1)}px ${fCfg.css}\`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          const i = r * COLS + c;
-          const ch = CHARS[i];
-          if (ch === " ") continue;
-          const pulse = MOTION > 0 ? 1 - MOTION * 0.25 * (0.5 + 0.5 * Math.sin(t * 3 + c * 0.14 + r * 0.09)) : 1;
-          ctx.globalAlpha = Math.max(0.12, Math.min(1, pulse));
-          ctx.fillStyle = COLORS[i];
-          ctx.fillText(ch, (c + 0.5) * cw, (r + 0.5) * rh);
-        }
-      }
-      ctx.globalAlpha = 1;
+      const t = ms * 0.001 * ${state.speed.toFixed(2)};
+      el.style.opacity = (0.86 + 0.14 * Math.sin(t * 2.2)).toFixed(3);
+      el.textContent = FRAME.join("\\n");
       requestAnimationFrame(render);
     }
     requestAnimationFrame(render);
-  <\\/script>
+  ${closeScript}
 </body>
 </html>`;
-        } else if (lang === "js") {
-          label = "glyph_art.js · JavaScript Canvas Module";
-          code = `export const COLS = ${cols};\nexport const ROWS = ${rows};\nexport const CHARS = "${chars}";\nexport const COLORS = [${colors}];\n\nexport function drawGlyphs(ctx, width, height, t = 0) {\n  ctx.fillStyle = "#04060b";\n  ctx.fillRect(0, 0, width, height);\n  const cw = width / COLS;\n  const rh = height / ROWS;\n  ctx.font = \`${fCfg.weight} \${Math.max(6, Math.min(cw * ${fCfg.scale}, rh * 1.12)).toFixed(1)}px ${fCfg.css}\`;\n  ctx.textAlign = "center";\n  ctx.textBaseline = "middle";\n  for (let r = 0; r < ROWS; r++) {\n    for (let c = 0; c < COLS; c++) {\n      const i = r * COLS + c;\n      if (CHARS[i] === " ") continue;\n      ctx.fillStyle = COLORS[i];\n      ctx.globalAlpha = 0.85 + 0.15 * Math.sin(t * 3 + c * 0.14);\n      ctx.fillText(CHARS[i], (c + 0.5) * cw, (r + 0.5) * rh);\n    }\n  }\n  ctx.globalAlpha = 1;\n}\n`;
-        } else {
-          const lines = [];
-          for (let r = 0; r < rows; r++) {
-            lines.push(cells.slice(r * cols, (r + 1) * cols).map((x) => x.ch).join(""));
-          }
-          if (lang === "py") {
-            label = "glyph_art.py · Python Terminal Renderer";
-            code = `import math, sys, time\n\nART = [\n${lines.map((l) => `    ${JSON.stringify(l)},`).join("\n")}\n]\n\nt0 = time.perf_counter()\ntry:\n    while True:\n        t = time.perf_counter() - t0\n        frame = []\n        for r, row in enumerate(ART):\n            line = []\n            for c, ch in enumerate(row):\n                w = 0.5 + 0.5 * math.sin(t * 3.0 + c * 0.14 + r * 0.09)\n                col = 231 if w > 0.72 else (117 if w > 0.35 else 39)\n                line.append(f"\\x1b[38;5;{col}m{ch}")\n            frame.append("".join(line) + "\\x1b[0m")\n        sys.stdout.write("\\x1b[H" + "\\n".join(frame) + "\\n")\n        sys.stdout.flush()\n        time.sleep(1 / 30)\nexcept KeyboardInterrupt:\n    sys.stdout.write("\\x1b[0m\\n")\n`;
-          } else if (lang === "c") {
-            label = "main.c · C Terminal Renderer";
-            code = `#include <stdio.h>\n#include <math.h>\n#include <unistd.h>\n\n#define ROWS ${rows}\n#define COLS ${cols}\n\nstatic const char *ART[ROWS] = {\n${lines.map((l) => `    ${JSON.stringify(l)},`).join("\n")}\n};\n\nint main(void) {\n    for (int f = 0; f < 900; ++f) {\n        double t = f / 30.0;\n        printf("\\x1b[H");\n        for (int r = 0; r < ROWS; ++r) {\n            for (int c = 0; c < COLS; ++c) {\n                double w = 0.5 + 0.5 * sin(t * 3.0 + c * 0.14 + r * 0.09);\n                int col = w > 0.72 ? 231 : (w > 0.35 ? 117 : 39);\n                printf("\\x1b[38;5;%dm%c", col, ART[r][c]);\n            }\n            printf("\\x1b[0m\\n");\n        }\n        fflush(stdout);\n        usleep(33333);\n    }\n    return 0;\n}\n`;
-          } else if (lang === "cpp") {
-            label = "main.cpp · C++ Terminal Renderer";
-            code = `#include <iostream>\n#include <vector>\n#include <string>\n#include <cmath>\n#include <thread>\n#include <chrono>\n\nint main() {\n    const std::vector<std::string> art = {\n${lines.map((l) => `        ${JSON.stringify(l)},`).join("\n")}\n    };\n    for (int f = 0; f < 900; ++f) {\n        double t = f / 30.0;\n        std::cout << "\\x1b[H";\n        for (size_t r = 0; r < art.size(); ++r) {\n            for (size_t c = 0; c < art[r].size(); ++c) {\n                double w = 0.5 + 0.5 * std::sin(t * 3.0 + c * 0.14 + r * 0.09);\n                int col = w > 0.72 ? 231 : (w > 0.35 ? 117 : 39);\n                std::cout << "\\x1b[38;5;" << col << "m" << art[r][c];\n            }\n            std::cout << "\\x1b[0m\\n";\n        }\n        std::cout.flush();\n        std::this_thread::sleep_for(std::chrono::milliseconds(33));\n    }\n    return 0;\n}\n`;
           } else {
-            label = "main.rs · Rust Terminal Renderer";
-            code = `use std::io::{self, Write};\nuse std::thread;\nuse std::time::Duration;\n\nconst ART: &[&str] = &[\n${lines.map((l) => `    ${JSON.stringify(l)},`).join("\n")}\n];\n\nfn main() {\n    let out = io::stdout();\n    let mut lock = io::BufWriter::new(out);\n    for f in 0..900 {\n        let t = f as f64 / 30.0;\n        let _ = write!(lock, "\\x1b[H");\n        for (r, row) in ART.iter().enumerate() {\n            for (c, ch) in row.chars().enumerate() {\n                let w = 0.5 + 0.5 * (t * 3.0 + c as f64 * 0.14 + r as f64 * 0.09).sin();\n                let col = if w > 0.72 { 231 } else if w > 0.35 { 117 } else { 39 };\n                let _ = write!(lock, "\\x1b[38;5;{}m{}", col, ch);\n            }\n            let _ = writeln!(lock, "\\x1b[0m");\n        }\n        let _ = lock.flush();\n        thread::sleep(Duration::from_millis(33));\n    }\n}\n`;
+            code = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Glyph Studio — ${state.algo}</title>
+</head>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:${pal.bg};overflow:hidden;">
+  <canvas id="c" width="900" height="540" style="max-width:96vw;max-height:92vh;border:1px solid #242427;background:${pal.bg};"></canvas>
+  <script>
+    const COLS = ${state.cols}, ROWS = ${state.rows}, SPEED = ${state.speed.toFixed(2)};
+    const CONTRAST = ${state.contrast.toFixed(2)}, RAMP = "${ramp}";
+    const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
+
+    ${getAlgoMathSnippet("js").split("\n").join("\n    ")}
+
+    function draw(ms) {
+      const t = ms * 0.001 * SPEED;
+      ctx.fillStyle = "${pal.bg}";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const cw = canvas.width / COLS, ch = canvas.height / ROWS;
+      ctx.font = Math.min(cw * 1.4, ch) + "px monospace";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      for (let r = 0; r < ROWS; r++) {
+        const ny = (r / (ROWS - 1)) * 2 - 1;
+        for (let c = 0; c < COLS; c++) {
+          const nx = ((c / (COLS - 1)) * 2 - 1) * (canvas.width / canvas.height);
+          const v = Math.max(0, Math.min(1, (field(nx, ny, t) - 0.5) * CONTRAST + 0.5));
+          if (v < 0.06) continue;
+          ctx.fillStyle = v > 0.78 ? "${brightHex}" : "${accentHex}";
+          ctx.globalAlpha = 0.25 + 0.75 * v;
+          ctx.fillText(RAMP[Math.floor(v * (RAMP.length - 1))], (c + 0.5) * cw, (r + 0.5) * ch);
+        }
+      }
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+  ${closeScript}
+</body>
+</html>`;
           }
+        } else if (state.lang === "js") {
+          extLabel = `${state.algo}.js`;
+          code = `const COLS = ${state.cols}, ROWS = ${state.rows};
+const RAMP = "${ramp}";
+
+${getAlgoMathSnippet("js")}
+
+export function renderFrame(ctx, w, h, t) {
+  ctx.fillStyle = "${pal.bg}";
+  ctx.fillRect(0, 0, w, h);
+  const cw = w / COLS, ch = h / ROWS;
+  ctx.font = Math.min(cw * 1.4, ch) + "px monospace";
+  for (let r = 0; r < ROWS; r++) {
+    const ny = (r / (ROWS - 1)) * 2 - 1;
+    for (let c = 0; c < COLS; c++) {
+      const nx = ((c / (COLS - 1)) * 2 - 1) * (w / h);
+      const v = Math.max(0, Math.min(1, field(nx, ny, t * ${state.speed.toFixed(2)})));
+      if (v < 0.06) continue;
+      ctx.fillStyle = v > 0.78 ? "${brightHex}" : "${accentHex}";
+      ctx.fillText(RAMP[Math.floor(v * (RAMP.length - 1))], (c + 0.5) * cw, (r + 0.5) * ch);
+    }
+  }
+}`;
+        } else if (state.lang === "py") {
+          extLabel = `${state.algo}.py`;
+          code = `import math, sys, time
+
+COLS, ROWS = ${state.cols}, ${state.rows}
+RAMP = "${ramp}"
+
+${getAlgoMathSnippet("py")}
+
+t0 = time.perf_counter()
+try:
+    while True:
+        t = (time.perf_counter() - t0) * ${state.speed.toFixed(2)}
+        out = ["\\x1b[H"]
+        for r in range(ROWS):
+            ny = (r / (ROWS - 1)) * 2 - 1
+            row = []
+            for c in range(COLS):
+                nx = ((c / (COLS - 1)) * 2 - 1) * 1.6
+                v = max(0.0, min(1.0, field(nx, ny, t)))
+                ch = RAMP[int(v * (len(RAMP) - 1))]
+                row.append(f"\\x1b[38;5;{222 if v > 0.72 else 214}m{ch}" if v > 0.06 else " ")
+            out.append("".join(row) + "\\x1b[0m")
+        sys.stdout.write("\\n".join(out))
+        sys.stdout.flush()
+        time.sleep(1 / 30)
+except KeyboardInterrupt:
+    sys.stdout.write("\\x1b[0m\\n")`;
+        } else if (state.lang === "c") {
+          extLabel = `${state.algo}.c`;
+          code = `#include <stdio.h>
+#include <math.h>
+#include <unistd.h>
+
+#define COLS ${state.cols}
+#define ROWS ${state.rows}
+static const char RAMP[] = "${ramp}";
+
+static double field(double x, double y, double t) {
+    double r = hypot(x, y), th = atan2(y, x);
+    double ring = exp(-pow((r - 0.45) / 0.14, 2.0));
+    return ring * (0.55 + 0.45 * sin(th * ${state.harmonics} - t * 2.4 + r * 8.0));
+}
+
+int main(void) {
+    int n = (int)sizeof(RAMP) - 1;
+    for (int f = 0; f < 900; f++) {
+        double t = (f / 30.0) * ${state.speed.toFixed(2)};
+        printf("\\x1b[H");
+        for (int r = 0; r < ROWS; r++) {
+            double ny = (double)r / (ROWS - 1) * 2.0 - 1.0;
+            for (int c = 0; c < COLS; c++) {
+                double nx = ((double)c / (COLS - 1) * 2.0 - 1.0) * 1.6;
+                double v = field(nx, ny, t);
+                int idx = v < 0 ? 0 : (v > 1 ? n - 1 : (int)(v * (n - 1)));
+                printf(v > 0.06 ? "\\x1b[38;5;%dm%c" : " ", v > 0.72 ? 222 : 214, RAMP[idx]);
+            }
+            printf("\\x1b[0m\\n");
+        }
+        fflush(stdout);
+        usleep(33333);
+    }
+    return 0;
+}`;
+        } else {
+          extLabel = `${state.algo}.rs`;
+          code = `use std::io::{self, Write};
+use std::{thread, time::Duration};
+
+const COLS: usize = ${state.cols};
+const ROWS: usize = ${state.rows};
+const RAMP: &str = "${ramp}";
+
+fn field(x: f64, y: f64, t: f64) -> f64 {
+    let r = x.hypot(y);
+    let th = y.atan2(x);
+    let ring = (-((r - 0.45) / 0.14).powi(2)).exp();
+    ring * (0.55 + 0.45 * (th * ${state.harmonics}.0 - t * 2.4 + r * 8.0).sin())
+}
+
+fn main() {
+    let glyphs: Vec<char> = RAMP.chars().collect();
+    let mut out = io::BufWriter::new(io::stdout());
+    for f in 0..900 {
+        let t = (f as f64 / 30.0) * ${state.speed.toFixed(2)};
+        let _ = write!(out, "\\x1b[H");
+        for r in 0..ROWS {
+            let ny = (r as f64 / (ROWS - 1) as f64) * 2.0 - 1.0;
+            for c in 0..COLS {
+                let nx = ((c as f64 / (COLS - 1) as f64) * 2.0 - 1.0) * 1.6;
+                let v = field(nx, ny, t).clamp(0.0, 1.0);
+                if v > 0.06 {
+                    let ch = glyphs[(v * (glyphs.len() - 1) as f64) as usize];
+                    let _ = write!(out, "\\x1b[38;5;{}m{}", if v > 0.72 { 222 } else { 214 }, ch);
+                } else {
+                    let _ = write!(out, " ");
+                }
+            }
+            let _ = writeln!(out, "\\x1b[0m");
+        }
+        let _ = out.flush();
+        thread::sleep(Duration::from_millis(33));
+    }
+}`;
         }
 
-        codeTitle.textContent = label;
-        codeView.value = code;
-        codeStats.textContent = `${code.split("\n").length} lines · ${code.length.toLocaleString()} chars`;
+        codeLangLabel.textContent = extLabel;
+        codeOut.value = code;
+        codeStats.textContent = `${code.split("\n").length} lines · readable procedural output`;
       }
 
-      function refreshAll() {
-        if (state.mode === "image" && activeImg) {
-          sampleFromDrawable(activeImg, activeImg.naturalWidth, activeImg.naturalHeight);
-        } else if (state.mode === "video" && activeVideo && activeVideo.readyState >= 2) {
-          sampleFromDrawable(activeVideo, activeVideo.videoWidth, activeVideo.videoHeight);
-        } else if (state.mode === "demo") {
-          buildProceduralFrame(0, null);
-        }
-        buildCode();
-      }
-
-      function loadFile(file) {
+      // ---- Media Upload Handler (with 60s video limit)
+      function loadMediaFile(file) {
         if (!file) return;
-        stopMedia();
+        mediaNote.classList.remove("error");
         state.fileName = file.name.replace(/\.[^.]+$/, "");
 
         if (file.type.startsWith("image/")) {
+          stopMedia();
           const img = new Image();
           const url = URL.createObjectURL(file);
           img.onload = () => {
-            state.mode = "image";
             activeImg = img;
-            sourceLabel.textContent = `Photo · ${file.name}`;
-            statusBadge.textContent = "Photo Loaded";
-            sampleFromDrawable(img, img.naturalWidth, img.naturalHeight);
-            buildCode();
+            state.mode = "image";
+            modeBadge.textContent = "IMAGE";
+            mediaNote.textContent = `Loaded photo: ${file.name}`;
+            sampleMediaToGrid(img, img.naturalWidth, img.naturalHeight);
+            syncCode();
             URL.revokeObjectURL(url);
           };
           img.src = url;
         } else if (file.type.startsWith("video/")) {
+          const url = URL.createObjectURL(file);
           const vid = document.createElement("video");
-          vid.src = URL.createObjectURL(file);
+          vid.preload = "metadata";
           vid.muted = true;
           vid.loop = true;
           vid.playsInline = true;
-          vid.onloadeddata = () => {
-            state.mode = "video";
+          vid.src = url;
+          vid.onloadedmetadata = () => {
+            if (vid.duration > 60.5) {
+              URL.revokeObjectURL(url);
+              mediaNote.classList.add("error");
+              mediaNote.textContent = `Video is ${Math.round(vid.duration)}s — limit is 60s max.`;
+              return;
+            }
+            stopMedia();
             activeVideo = vid;
+            state.mode = "video";
+            modeBadge.textContent = `VIDEO ${Math.round(vid.duration)}S`;
+            mediaNote.textContent = `Playing ${file.name} (${vid.duration.toFixed(1)}s). Pause to lock frame in code.`;
             vid.play();
-            transportBar.classList.add("visible");
-            sourceLabel.textContent = `Video · ${file.name} (Pause to freeze frame in code)`;
-            statusBadge.textContent = "Video Live";
-            sampleFromDrawable(vid, vid.videoWidth, vid.videoHeight);
-            buildCode();
+            setTimeout(() => {
+              if (vid.readyState >= 2) {
+                sampleMediaToGrid(vid, vid.videoWidth, vid.videoHeight);
+                syncCode();
+              }
+            }, 250);
           };
         } else if (file.type.startsWith("audio/") || file.name.toLowerCase().endsWith(".mp3")) {
-          statusBadge.textContent = "Decoding MP3...";
+          stopMedia();
+          mediaNote.textContent = "Analyzing MP3 harmonics...";
           file.arrayBuffer().then(async (buf) => {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
             if (audioCtx.state === "suspended") await audioCtx.resume();
-            audioBuffer = await audioCtx.decodeAudioData(buf.slice(0));
+            const decoded = await audioCtx.decodeAudioData(buf.slice(0));
 
-            const startAudio = () => {
-              if (audioSourceNode) {
-                try { audioSourceNode.stop(); } catch {}
+            // Extract 16 clean harmonic fingerprint values for readable code
+            const ch = decoded.getChannelData(0);
+            const seg = Math.max(1, Math.floor(ch.length / 16));
+            const bands = [];
+            for (let i = 0; i < 16; i++) {
+              let peak = 0;
+              for (let j = i * seg; j < (i + 1) * seg && j < ch.length; j += 16) {
+                const a = Math.abs(ch[j]);
+                if (a > peak) peak = a;
               }
-              const src = audioCtx.createBufferSource();
-              src.buffer = audioBuffer;
-              src.loop = true;
-              const analyser = audioCtx.createAnalyser();
-              analyser.fftSize = 256;
-              src.connect(analyser);
-              analyser.connect(audioCtx.destination);
-              src.start(0);
-              audioSourceNode = src;
-              analyserNode = analyser;
-              freqData = new Uint8Array(analyser.frequencyBinCount);
-            };
+              bands.push(clamp(peak * 1.25, 0.12, 1));
+            }
+            state.audioHarmonics = bands;
 
-            startAudio();
+            const src = audioCtx.createBufferSource();
+            src.buffer = decoded;
+            src.loop = true;
+            const an = audioCtx.createAnalyser();
+            an.fftSize = 128;
+            src.connect(an);
+            an.connect(audioCtx.destination);
+            src.start(0);
+            audioSrc = src;
+            analyser = an;
+            freqBuf = new Uint8Array(an.frequencyBinCount);
+
             state.mode = "audio";
-            transportBar.classList.add("visible");
-            sourceLabel.textContent = `MP3 Audio · ${file.name} (${audioBuffer.duration.toFixed(1)}s)`;
-            statusBadge.textContent = "Audio Reactive";
-            buildProceduralFrame(0, new Float32Array(64).fill(0.45));
-            buildCode();
+            modeBadge.textContent = "AUDIO FFT";
+            mediaNote.textContent = `MP3 active: ${file.name} (${decoded.duration.toFixed(1)}s)`;
+            syncCode();
           });
+        } else {
+          mediaNote.classList.add("error");
+          mediaNote.textContent = "Unsupported file. Use Photo, Video (≤60s), or MP3.";
         }
       }
 
-      // Events
-      fileInput.addEventListener("change", (e) => loadFile(e.target.files[0]));
+      // ---- Event Wiring
+      mediaInput.addEventListener("change", (e) => loadMediaFile(e.target.files[0]));
 
       ["dragenter", "dragover"].forEach((ev) => {
-        dropZone.addEventListener(ev, (e) => {
-          e.preventDefault();
-          dropZone.classList.add("dragover");
-        });
+        dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
       });
       ["dragleave", "drop"].forEach((ev) => {
-        dropZone.addEventListener(ev, (e) => {
-          e.preventDefault();
-          dropZone.classList.remove("dragover");
-        });
+        dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.remove("dragover"); });
       });
       dropZone.addEventListener("drop", (e) => {
         const f = e.dataTransfer && e.dataTransfer.files[0];
-        if (f) loadFile(f);
+        if (f) loadMediaFile(f);
       });
 
-      playToggle.addEventListener("click", async () => {
+      document.querySelectorAll("#langTabs .tab-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          document.querySelectorAll("#langTabs .tab-btn").forEach((x) => x.classList.remove("active"));
+          b.classList.add("active");
+          state.lang = b.dataset.lang;
+          syncCode();
+        });
+      });
+
+      selAlgo.addEventListener("change", () => {
+        stopMedia();
+        state.mode = "algo";
+        state.algo = selAlgo.value;
+        modeBadge.textContent = "PROCEDURAL";
+        syncCode();
+      });
+
+      selColor.addEventListener("change", () => {
+        state.color = selColor.value;
+        rebuildLUT();
+        syncCode();
+      });
+
+      rCols.addEventListener("input", () => {
+        state.cols = +rCols.value;
+        vCols.textContent = state.cols;
+        computeRows();
+        if (state.mode === "image" && activeImg) sampleMediaToGrid(activeImg, activeImg.naturalWidth, activeImg.naturalHeight);
+        syncCode();
+      });
+
+      rHarm.addEventListener("input", () => {
+        state.harmonics = +rHarm.value;
+        vHarm.textContent = state.harmonics;
+        syncCode();
+      });
+
+      rCont.addEventListener("input", () => {
+        state.contrast = +rCont.value;
+        vCont.textContent = state.contrast.toFixed(2);
+        if (state.mode === "image" && activeImg) sampleMediaToGrid(activeImg, activeImg.naturalWidth, activeImg.naturalHeight);
+        syncCode();
+      });
+
+      rSpeed.addEventListener("input", () => {
+        state.speed = +rSpeed.value;
+        vSpeed.textContent = state.speed.toFixed(2);
+        syncCode();
+      });
+
+      txtRamp.addEventListener("input", () => {
+        state.ramp = txtRamp.value || " ";
+        if (state.mode === "image" && activeImg) sampleMediaToGrid(activeImg, activeImg.naturalWidth, activeImg.naturalHeight);
+        syncCode();
+      });
+
+      document.getElementById("lnkInvert").addEventListener("click", (e) => {
+        e.preventDefault();
+        state.invert = !state.invert;
+        if (state.mode === "image" && activeImg) sampleMediaToGrid(activeImg, activeImg.naturalWidth, activeImg.naturalHeight);
+        syncCode();
+      });
+
+      document.getElementById("lnkClear").addEventListener("click", (e) => {
+        e.preventDefault();
+        txtRamp.value = " ";
+        state.ramp = " ";
+        txtRamp.focus();
+        syncCode();
+      });
+
+      btnPlay.addEventListener("click", () => {
         state.paused = !state.paused;
-        playToggle.textContent = state.paused ? "Resume" : "Pause";
-        if (state.mode === "video" && activeVideo) {
+        btnPlay.textContent = state.paused ? "Resume" : "Pause";
+        if (activeVideo) {
           if (state.paused) {
             activeVideo.pause();
-            buildCode();
-          } else {
-            activeVideo.play();
-          }
-        } else if (state.mode === "audio" && audioCtx) {
-          if (state.paused) {
-            await audioCtx.suspend();
-            buildCode();
-          } else {
-            await audioCtx.resume();
-          }
+            sampleMediaToGrid(activeVideo, activeVideo.videoWidth, activeVideo.videoHeight);
+            syncCode();
+          } else activeVideo.play();
+        }
+        if (audioCtx && state.mode === "audio") {
+          state.paused ? audioCtx.suspend() : audioCtx.resume();
         }
       });
 
-      slCols.addEventListener("input", () => {
-        state.cols = +slCols.value;
-        valCols.textContent = state.cols;
-        refreshAll();
+      btnReset.addEventListener("click", () => {
+        stopMedia();
+        state.mode = "algo";
+        state.paused = false;
+        btnPlay.textContent = "Pause";
+        modeBadge.textContent = "PROCEDURAL";
+        mediaNote.classList.remove("error");
+        mediaNote.textContent = "Reset to live procedural projection.";
+        simTime = 0;
+        syncCode();
       });
 
-      slContrast.addEventListener("input", () => {
-        state.contrast = +slContrast.value;
-        valContrast.textContent = state.contrast.toFixed(2);
-        refreshAll();
+      btnReel.addEventListener("click", () => {
+        state.reelMode = !state.reelMode;
+        btnReel.classList.toggle("active", state.reelMode);
+        frameBox.classList.toggle("reel-mode", state.reelMode);
+        setTimeout(() => { resizeCanvas(); syncCode(); }, 220);
       });
 
-      slBright.addEventListener("input", () => {
-        state.brightness = +slBright.value;
-        valBright.textContent = state.brightness.toFixed(2);
-        refreshAll();
+      btnSnap.addEventListener("click", () => {
+        const a = document.createElement("a");
+        a.download = `glyph_studio_${state.algo}_${Date.now()}.png`;
+        a.href = stage.toDataURL("image/png");
+        a.click();
       });
 
-      slMotion.addEventListener("input", () => {
-        state.motion = +slMotion.value;
-        valMotion.textContent = state.motion.toFixed(2);
-        buildCode();
-      });
-
-      themeSelect.addEventListener("change", () => {
-        state.theme = themeSelect.value;
-        refreshAll();
-      });
-
-      fontSelect.addEventListener("change", () => {
-        state.font = fontSelect.value;
-        buildCode();
-      });
-
-      rampInput.addEventListener("input", () => {
-        state.ramp = rampInput.value || " ";
-        refreshAll();
-      });
-
-      presetSelect.addEventListener("change", () => {
-        rampInput.value = presetSelect.value;
-        state.ramp = presetSelect.value;
-        refreshAll();
-      });
-
-      invertBtn.addEventListener("click", () => {
-        state.invert = !state.invert;
-        invertBtn.classList.toggle("active", state.invert);
-        refreshAll();
-      });
-
-      clearRampBtn.addEventListener("click", () => {
-        rampInput.value = " ";
-        state.ramp = " ";
-        rampInput.focus();
-        refreshAll();
-      });
-
-      kbToggleBtn.addEventListener("click", () => {
-        const open = kbDrawer.classList.toggle("open");
-        kbToggleBtn.classList.toggle("active", open);
-      });
-
-      langSelect.addEventListener("change", buildCode);
-
-      copyBtn.addEventListener("click", async () => {
+      btnCopy.addEventListener("click", async () => {
         try {
-          await navigator.clipboard.writeText(codeView.value);
-          copyBtn.textContent = "Copied";
-          setTimeout(() => (copyBtn.textContent = "Copy"), 1100);
+          await navigator.clipboard.writeText(codeOut.value);
+          btnCopy.textContent = "Copied";
+          setTimeout(() => (btnCopy.textContent = "Copy Code"), 1100);
         } catch {
-          codeView.select();
+          codeOut.select();
           document.execCommand("copy");
         }
       });
 
-      downloadBtn.addEventListener("click", () => {
-        const ext = { html: "html", js: "js", py: "py", c: "c", cpp: "cpp", rust: "rs" }[langSelect.value] || "txt";
-        const name = langSelect.value === "html" ? "index.html" : `${state.fileName || "glyph_art"}.${ext}`;
-        const blob = new Blob([codeView.value], { type: "text/plain;charset=utf-8" });
+      btnDownload.addEventListener("click", () => {
+        const blob = new Blob([codeOut.value], { type: "text/plain;charset=utf-8" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = name;
+        a.download = codeLangLabel.textContent;
         a.click();
         URL.revokeObjectURL(url);
       });
 
-      // Main Render Loop
-      function loop(ms) {
-        const t = ms * 0.001;
-        if (!state.paused) {
-          if (state.mode === "video" && activeVideo && activeVideo.readyState >= 2) {
-            sampleFromDrawable(activeVideo, activeVideo.videoWidth, activeVideo.videoHeight);
-          } else if (state.mode === "audio" && analyserNode && freqData) {
-            analyserNode.getByteFrequencyData(freqData);
-            const norm = new Float32Array(64);
-            for (let i = 0; i < 64; i++) norm[i] = freqData[i] / 255;
-            buildProceduralFrame(t, norm);
-          } else if (state.mode === "demo") {
-            buildProceduralFrame(t, null);
+      window.addEventListener("keydown", (e) => {
+        if (document.activeElement === txtRamp) return;
+        if (e.key === "h" || e.key === "H") {
+          document.body.classList.toggle("clean-mode");
+          setTimeout(resizeCanvas, 50);
+        } else if (e.code === "Space") {
+          e.preventDefault();
+          btnPlay.click();
+        }
+      });
+
+      window.addEventListener("resize", () => { resizeCanvas(); syncCode(); });
+
+      // ---- Main Loop
+      let simTime = 0;
+      let lastNow = performance.now();
+      let fps = 60;
+      let lastTele = 0;
+
+      resizeCanvas();
+      syncCode();
+
+      function tick(now) {
+        const dt = Math.min((now - lastNow) * 0.001, 0.05);
+        lastNow = now;
+        if (dt > 0) fps = fps * 0.9 + (1 / dt) * 0.1;
+        if (!state.paused) simTime += dt * state.speed;
+
+        const cols = state.cols, rows = state.rows;
+        let lums;
+
+        if (state.mode === "image" && activeImg) {
+          lums = sampleMediaToGrid(activeImg, activeImg.naturalWidth, activeImg.naturalHeight);
+        } else if (state.mode === "video" && activeVideo && activeVideo.readyState >= 2) {
+          lums = sampleMediaToGrid(activeVideo, activeVideo.videoWidth, activeVideo.videoHeight);
+        } else if (state.mode === "audio" && analyser && freqBuf) {
+          analyser.getByteFrequencyData(freqBuf);
+          lums = new Float32Array(cols * rows);
+          for (let r = 0; r < rows; r++) {
+            const ny = (r / (rows - 1)) * 2 - 1;
+            for (let c = 0; c < cols; c++) {
+              const nx = (c / (cols - 1)) * 2 - 1;
+              const amp = freqBuf[Math.floor((c / cols) * 48)] / 255;
+              const wave = Math.sin(nx * state.harmonics + simTime * 2.8) * 0.42 * amp;
+              let v = Math.exp(-Math.pow((ny - wave) / (0.07 + amp * 0.18), 2)) * (0.35 + 0.65 * amp);
+              v = clamp((v - 0.5) * state.contrast + 0.5, 0, 1);
+              lums[r * cols + c] = state.invert ? 1 - v : v;
+            }
+          }
+        } else {
+          const rect = frameBox.getBoundingClientRect();
+          const aspect = rect.width / Math.max(rect.height, 1);
+          lums = new Float32Array(cols * rows);
+          for (let r = 0; r < rows; r++) {
+            const ny = (r / (rows - 1)) * 2 - 1;
+            for (let c = 0; c < cols; c++) {
+              const nx = ((c / (cols - 1)) * 2 - 1) * aspect;
+              let v = evalAlgoField(nx, ny, simTime);
+              v = clamp((v - 0.5) * state.contrast + 0.5, 0, 1);
+              lums[r * cols + c] = state.invert ? 1 - v : v;
+            }
           }
         }
-        drawStage(t);
-        requestAnimationFrame(loop);
+
+        drawGrid(lums, simTime);
+
+        if (now - lastTele > 120) {
+          const dot = Math.floor(simTime * 2) % 2 === 0 ? "●" : "○";
+          teleLeft.innerHTML = `<b>${dot}</b> t ${simTime.toFixed(2).padStart(5, "0")}s · ${Math.round(fps)} fps`;
+          teleRight.textContent = `${cols}×${rows} · ${state.mode === "algo" ? state.algo.toUpperCase() : state.mode.toUpperCase()}`;
+          lastTele = now;
+        }
+
+        requestAnimationFrame(tick);
       }
 
-      buildProceduralFrame(0, null);
-      buildCode();
-      requestAnimationFrame(loop);
+      requestAnimationFrame(tick);
     })();
   </script>
 </body>

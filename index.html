@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASCII Crystal Engine — 12-Way Folded Snowflake</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #03060c;
+      color: #d7e7f8;
+      overflow: hidden;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      user-select: none;
+    }
+
+    canvas#stage {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: crosshair;
+    }
+
+    .hud-tl {
+      position: fixed;
+      top: 16px;
+      left: 18px;
+      font-size: 12px;
+      line-height: 1.65;
+      color: rgba(186, 218, 245, 0.78);
+      pointer-events: none;
+      text-shadow: 0 0 10px rgba(80, 175, 255, 0.3);
+      transition: opacity 0.25s ease;
+    }
+
+    .hud-tl strong {
+      color: #eef7ff;
+      font-weight: 600;
+    }
+
+    .hud-tr {
+      position: fixed;
+      top: 16px;
+      right: 18px;
+      font-size: 12px;
+      color: #7ee3ff;
+      text-align: right;
+      line-height: 1.6;
+      pointer-events: none;
+      text-shadow: 0 0 12px rgba(100, 215, 255, 0.45);
+      transition: opacity 0.25s ease;
+    }
+
+    .dock {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px 12px;
+      max-width: calc(100vw - 24px);
+      padding: 10px 14px;
+      background: rgba(6, 12, 22, 0.78);
+      border: 1px solid rgba(135, 205, 255, 0.2);
+      border-radius: 12px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.55);
+      font-size: 11.5px;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .hidden-ui .dock {
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 16px);
+    }
+
+    .hidden-ui .hud-tl,
+    .hidden-ui .hud-tr {
+      opacity: 0.2;
+    }
+
+    .group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .divider {
+      width: 1px;
+      height: 18px;
+      background: rgba(155, 205, 255, 0.18);
+    }
+
+    select, button {
+      background: rgba(130, 195, 255, 0.1);
+      color: #e4f2ff;
+      border: 1px solid rgba(135, 205, 255, 0.24);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font: inherit;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    select option {
+      background: #091322;
+      color: #e4f2ff;
+    }
+
+    button:hover, select:hover {
+      background: rgba(130, 195, 255, 0.2);
+      border-color: rgba(165, 225, 255, 0.45);
+    }
+
+    button.active {
+      background: rgba(105, 215, 255, 0.26);
+      border-color: #7ee3ff;
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(105, 215, 255, 0.3);
+    }
+
+    button.gold.active {
+      background: rgba(255, 195, 85, 0.26);
+      border-color: #ffd06b;
+      color: #fff6dc;
+      box-shadow: 0 0 12px rgba(255, 195, 85, 0.35);
+    }
+
+    label.slider {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: #b7d2eb;
+      white-space: nowrap;
+    }
+
+    input[type="range"] {
+      width: 66px;
+      accent-color: #7ee3ff;
+      cursor: pointer;
+    }
+
+    .hint {
+      position: fixed;
+      bottom: 6px;
+      right: 12px;
+      font-size: 10px;
+      color: rgba(150, 185, 220, 0.45);
+      pointer-events: none;
+    }
+
+    @media (max-width: 780px) {
+      .divider { display: none; }
+      .dock { padding: 8px 10px; gap: 6px 8px; font-size: 11px; }
+      input[type="range"] { width: 54px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <div class="hud-tl" id="hudLeft">
+    <strong>ASCII CRYSTAL ENGINE</strong> · 1 slice folded 12 ways<br />
+    <span id="hudMeta">growth 0% · branches 0 · twigs 0 · rime 0</span><br />
+    <span id="hudSub">click crystal for prism pulse · H hide UI</span>
+  </div>
+
+  <div class="hud-tr" id="hudRight">
+    ● t 00.00s<br />
+    <span id="hudFps">60 fps</span>
+  </div>
+
+  <div class="dock" aria-label="Snowflake Controls">
+    <div class="group">
+      <select id="presetSelect" title="Crystal Morphology">
+        <option value="dendrite">Stellar Dendrite</option>
+        <option value="fern">Fernlike Stellar</option>
+        <option value="plate">Sectored Plate</option>
+        <option value="challenge45">45° Challenge</option>
+        <option value="web">Endless Web (Unclipped)</option>
+      </select>
+      <select id="paletteSelect" title="Ice Color Palette">
+        <option value="glacial">Glacial Ice</option>
+        <option value="aurora">Aurora Frost</option>
+        <option value="rose">Rose Quartz</option>
+        <option value="starlight">Golden Starlight</option>
+        <option value="prism">Prismatic Crystal</option>
+      </select>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="group">
+      <label class="slider">Arms <input id="slArms" type="range" min="4" max="12" step="1" value="6" /><span id="valArms">6</span></label>
+      <label class="slider">Angle <input id="slAngle" type="range" min="30" max="75" step="1" value="60" /><span id="valAngle">60°</span></label>
+      <label class="slider">Sides <input id="slSides" type="range" min="0" max="9" step="1" value="7" /><span id="valSides">7</span></label>
+      <label class="slider">Detail <input id="slDetail" type="range" min="1" max="3" step="1" value="3" /><span id="valDetail">3</span></label>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="group">
+      <button id="btnSlice" class="gold" title="Highlight the single folded slice">30° Slice</button>
+      <button id="btnAudio" title="Procedural glass-harp crystal chimes">Sound: Off</button>
+      <button id="btnReplay" title="Regrow crystal (R)">Regrow</button>
+      <button id="btnPause" title="Pause / Resume (Space)">Pause</button>
+      <button id="btnSave" title="Save PNG screenshot (S)">Save</button>
+    </div>
+  </div>
+
+  <div class="hint">Space pause · R regrow · H toggle UI · Click for glint wave</div>
+
+  <script>
+    (() => {
+      const TAU = Math.PI * 2;
+      const DEG = Math.PI / 180;
+
+      // 5 character density tiers from faint frost to dense crystal core
+      const LEVELS = [
+        ".,'`",
+        ":;-~^",
+        "il1!/\\|()",
+        "rtfjcvxz=+*<>",
+        "aeoun0#%&8B$Q@"
+      ];
+
+      // Color palettes: [stop, r, g, b]
+      const PALETTES = {
+        glacial: [
+          [0.00,  10,  28,  66],
+          [0.28,  26,  92, 175],
+          [0.58,  78, 198, 245],
+          [0.82, 185, 238, 255],
+          [1.00, 252, 255, 255]
+        ],
+        aurora: [
+          [0.00,  12,  34,  58],
+          [0.26,  24, 152, 148],
+          [0.56,  86, 238, 188],
+          [0.80, 184, 165, 255],
+          [1.00, 246, 255, 252]
+        ],
+        rose: [
+          [0.00,  46,  14,  48],
+          [0.28, 138,  48, 128],
+          [0.58, 234, 118, 188],
+          [0.82, 255, 202, 234],
+          [1.00, 255, 248, 254]
+        ],
+        starlight: [
+          [0.00,  42,  24,  10],
+          [0.28, 148,  84,  24],
+          [0.58, 240, 178,  68],
+          [0.82, 255, 232, 165],
+          [1.00, 255, 253, 242]
+        ],
+        prism: [
+          [0.00,  22,  26,  78],
+          [0.26,  84,  76, 224],
+          [0.54,  68, 214, 248],
+          [0.78, 248, 168, 235],
+          [1.00, 255, 255, 255]
+        ]
+      };
+
+      // Morphology presets
+      const PRESETS = {
+        dendrite:    { arms: 6, angle: 60, sides: 7, detail: 3, plates: 0.35, unclipped: false, reach: 1.16, grow: 15.0 },
+        fern:        { arms: 6, angle: 60, sides: 9, detail: 3, plates: 0.15, unclipped: false, reach: 1.22, grow: 16.5 },
+        plate:       { arms: 6, angle: 60, sides: 5, detail: 2, plates: 0.95, unclipped: false, reach: 1.08, grow: 13.0 },
+        challenge45: { arms: 6, angle: 45, sides: 7, detail: 3, plates: 0.30, unclipped: false, reach: 1.16, grow: 14.0 },
+        web:         { arms: 6, angle: 60, sides: 6, detail: 2, plates: 0.25, unclipped: true,  reach: 1.12, grow: 12.0 }
+      };
+
+      const cfg = {
+        ...PRESETS.dendrite,
+        palette: "glacial",
+        spinSpeed: 0.10,
+        showSlice: false,
+        audioOn: false
+      };
+
+      // ---- DOM & Canvases
+      const stage = document.getElementById("stage");
+      const ctx = stage.getContext("2d");
+
+      const sharpCanvas = document.createElement("canvas");
+      const sharpCtx = sharpCanvas.getContext("2d");
+
+      const glowA = document.createElement("canvas");
+      const glowACtx = glowA.getContext("2d");
+      const glowB = document.createElement("canvas");
+      const glowBCtx = glowB.getContext("2d");
+
+      const hudMeta = document.getElementById("hudMeta");
+      const hudRight = document.getElementById("hudRight");
+
+      // Deterministic PRNG so snowflakes & dust remain crisp and reproducible
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return () => {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+      const smooth = (x) => {
+        const t = clamp(x, 0, 1);
+        return t * t * (3 - 2 * t);
+      };
+      const modPos = (a, m) => ((a % m) + m) % m;
+
+      // Precompute 64-entry CSS color LUT for zero per-frame string churn
+      let mainLUT = new Array(64);
+      let goldLUT = new Array(64);
+      let prismLUT = new Array(64);
+
+      function sampleStops(stops, x) {
+        const t = clamp(x, 0, 1);
+        for (let i = 1; i < stops.length; i++) {
+          if (t <= stops[i][0]) {
+            const [t0, r0, g0, b0] = stops[i - 1];
+            const [t1, r1, g1, b1] = stops[i];
+            const f = (t - t0) / Math.max(t1 - t0, 1e-6);
+            return [
+              Math.round(r0 + (r1 - r0) * f),
+              Math.round(g0 + (g1 - g0) * f),
+              Math.round(b0 + (b1 - b0) * f)
+            ];
+          }
+        }
+        const last = stops[stops.length - 1];
+        return [last[1], last[2], last[3]];
+      }
+
+      function rebuildPalettes() {
+        const stops = PALETTES[cfg.palette] || PALETTES.glacial;
+        const goldStops = [
+          [0.00,  55,  32,   8],
+          [0.35, 195, 118,  26],
+          [0.70, 255, 206,  92],
+          [1.00, 255, 252, 232]
+        ];
+        const prismStops = [
+          [0.00,  40, 120, 255],
+          [0.35, 145, 245, 255],
+          [0.68, 255, 178, 242],
+          [1.00, 255, 255, 255]
+        ];
+        for (let i = 0; i < 64; i++) {
+          const u = i / 63;
+          const [r, g, b] = sampleStops(stops, u);
+          mainLUT[i] = `rgb(${r},${g},${b})`;
+          const [gr, gg, gb] = sampleStops(goldStops, u);
+          goldLUT[i] = `rgb(${gr},${gg},${gb})`;
+          const [pr, pg, pb] = sampleStops(prismStops, u);
+          prismLUT[i] = `rgb(${pr},${pg},${pb})`;
+        }
+      }
+      rebuildPalettes();
+
+      // ---- Optional Web Audio Procedural Crystal Chimes
+      let audioCtx = null;
+      const CHIME_SCALE = [523.25, 587.33, 659.25, 739.99, 783.99, 987.77, 1046.5, 1174.66, 1318.5];
+
+      function playChime(noteIdx, volume = 0.055, decay = 1.6) {
+        if (!cfg.audioOn) return;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const freq = CHIME_SCALE[Math.abs(noteIdx) % CHIME_SCALE.length];
+
+        const osc = audioCtx.createOscillator();
+        const overtone = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const overGain = audioCtx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+
+        overtone.type = "triangle";
+        overtone.frequency.setValueAtTime(freq * 2.003, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + decay);
+
+        overGain.gain.setValueAtTime(volume * 0.22, now);
+        overGain.gain.exponentialRampToValueAtTime(0.0001, now + decay * 0.45);
+
+        osc.connect(gain);
+        overtone.connect(overGain);
+        overGain.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now);
+        overtone.start(now);
+        osc.stop(now + decay + 0.05);
+        overtone.stop(now + decay + 0.05);
+      }
+
+      // ---- Grid, Parallax Snow & Ambient Dust
+      let W = 0, H = 0, CW = 7, CH = 13, COLS = 0, ROWS = 0, TOTAL = 0;
+      let worldScale = 1, worldHalfW = 1.4, worldHalfH = 1.1;
+      let wxArr, wyArr, hashArr, dustMask, dustFreq, dustPhase;
+      let snowFlakes = [];
+
+      function setupGrid() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+
+        stage.width = Math.floor(W * dpr);
+        stage.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        sharpCanvas.width = W;
+        sharpCanvas.height = H;
+
+        // Keep total ASCII cells in a crisp, fast sweet spot (~10k-14k cells)
+        const targetCells = 12200;
+        const cellArea = (W * H) / targetCells;
+        CW = clamp(Math.round(Math.sqrt(cellArea / 1.85)), 6, 11);
+        CH = Math.round(CW * 1.85);
+        COLS = Math.max(48, Math.floor(W / CW));
+        ROWS = Math.max(26, Math.floor(H / CH));
+        TOTAL = COLS * ROWS;
+
+        sharpCtx.font = `${Math.max(9, CH - 2)}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`;
+        sharpCtx.textAlign = "center";
+        sharpCtx.textBaseline = "middle";
+
+        glowA.width = Math.max(64, Math.floor(W / 4));
+        glowA.height = Math.max(64, Math.floor(H / 4));
+        glowB.width = Math.max(32, Math.floor(W / 9));
+        glowB.height = Math.max(32, Math.floor(H / 9));
+
+        // Fit the full crystal radius (REACH ~ 1.25) comfortably inside viewport
+        const minDim = Math.min(W, H);
+        worldScale = (minDim * 0.41) / 1.15;
+        worldHalfW = (W * 0.5) / worldScale;
+        worldHalfH = (H * 0.5) / worldScale;
+
+        wxArr = new Float32Array(TOTAL);
+        wyArr = new Float32Array(TOTAL);
+        hashArr = new Int32Array(TOTAL);
+        dustMask = new Uint8Array(TOTAL);
+        dustFreq = new Float32Array(TOTAL);
+        dustPhase = new Float32Array(TOTAL);
+
+        const rand = mulberry32(19);
+        const offsetX = (W - COLS * CW) * 0.5;
+        const offsetY = (H - ROWS * CH) * 0.5;
+
+        for (let r = 0; r < ROWS; r++) {
+          const py = offsetY + (r + 0.5) * CH;
+          const wy = (py - H * 0.5) / worldScale;
+          for (let c = 0; c < COLS; c++) {
+            const idx = r * COLS + c;
+            const px = offsetX + (c + 0.5) * CW;
+            wxArr[idx] = (px - W * 0.5) / worldScale;
+            wyArr[idx] = wy;
+            hashArr[idx] = (r * 7919 + c * 104729) % 9973;
+            if (rand() < 0.011) {
+              dustMask[idx] = 1;
+              dustFreq[idx] = 0.7 + rand() * 1.9;
+              dustPhase[idx] = rand() * TAU;
+            }
+          }
+        }
+
+        // 3-layer parallax snow (120 drifting flakes)
+        snowFlakes = [];
+        for (let i = 0; i < 120; i++) {
+          const depth = rand(); // 0 = far, 1 = near
+          snowFlakes.push({
+            x: (rand() * 2 - 1) * worldHalfW * 1.15,
+            y: (rand() * 2 - 1) * worldHalfH * 1.15,
+            vy: 0.055 + depth * 0.19,
+            swayAmp: 0.03 + depth * 0.07,
+            swayFreq: 0.5 + rand() * 1.1,
+            phase: rand() * TAU,
+            depth,
+            ch: depth > 0.78 ? "*" : depth > 0.42 ? "+" : "."
+          });
+        }
+      }
+
+      // ---- Pointer interaction & shockwave glint ripples
+      const pointer = { wx: 0, wy: 0, active: false };
+      const ripples = [];
+
+      function updatePointer(clientX, clientY) {
+        pointer.wx = (clientX - W * 0.5) / worldScale;
+        pointer.wy = (clientY - H * 0.5) / worldScale;
+        pointer.active = true;
+      }
+
+      stage.addEventListener("pointermove", (e) => updatePointer(e.clientX, e.clientY));
+      stage.addEventListener("pointerleave", () => { pointer.active = false; });
+      stage.addEventListener("pointerdown", (e) => {
+        updatePointer(e.clientX, e.clientY);
+        const rClick = Math.hypot(pointer.wx, pointer.wy);
+        ripples.push({ t0: simTime, r0: rClick });
+        if (ripples.length > 5) ripples.shift();
+        playChime(Math.floor(rClick * 6), 0.08, 2.0);
+      });
+
+      // ---- Procedural Crystal Segment Builder (inside the single folded slice)
+      function makeSeg(ax, ay, bx, by, width, weight) {
+        const dx = bx - ax;
+        const dy = by - ay;
+        const pad = width * 2.55;
+        return {
+          ax, ay, bx, by, dx, dy,
+          invLenSq: 1 / (dx * dx + dy * dy + 1e-9),
+          invSigSq: 1 / (width * width),
+          weight,
+          minX: Math.min(ax, bx) - pad,
+          maxX: Math.max(ax, bx) + pad,
+          minY: Math.min(ay, by) - pad,
+          maxY: Math.max(ay, by) + pad
+        };
+      }
+
+      let lastBranchCountChimed = 0;
+
+      function buildCrystalGeometry(t) {
+        const sector = TAU / cfg.arms;
+        const halfSector = sector * 0.5;
+        const dirA = cfg.angle * DEG;
+        const dirX = Math.cos(dirA);
+        const dirY = Math.sin(dirA);
+        const backX = Math.cos(dirA * 2);
+        const backY = Math.sin(dirA * 2);
+
+        const growthK = smooth(t / cfg.grow);
+        const tip = 0.24 + (cfg.reach - 0.24) * growthK;
+        const segs = [];
+
+        let branchCount = 0;
+        let twigCount = 0;
+        let rimeCount = 0;
+
+        // 1. Central hub internal spokes & faceted edge ribs
+        if (cfg.plates > 0.1) {
+          const hubR = 0.155 * smooth(t / 1.8);
+          if (hubR > 0.02) {
+            const p0x = hubR;
+            const p0y = 0;
+            const p1x = hubR * Math.cos(halfSector) / Math.cos(halfSector);
+            // Vertex of the inner hex plate along the seam angle
+            const vDist = hubR / Math.cos(halfSector);
+            const vx = vDist * Math.cos(halfSector);
+            const vy = vDist * Math.sin(halfSector);
+            segs.push(makeSeg(p0x, p0y, vx, vy, 0.015, 0.72 * cfg.plates + 0.2));
+            if (cfg.plates > 0.5) {
+              const outerR = 0.36 * smooth((t - 1.2) / 3.8);
+              if (outerR > 0.04) {
+                const ov = outerR / Math.cos(halfSector);
+                segs.push(makeSeg(outerR, 0, ov * Math.cos(halfSector), ov * Math.sin(halfSector), 0.016, 0.78));
+                segs.push(makeSeg(0.06, 0, ov * 0.92 * Math.cos(halfSector), ov * 0.92 * Math.sin(halfSector), 0.013, 0.55));
+              }
+            }
+          }
+        }
+
+        // 2. Main crystal tip faceted diamond bud (grows at the leading edge)
+        const tipBud = 0.095 * smooth((t - 0.8) / 4.0);
+        if (tipBud > 0.01) {
+          const bx = Math.max(0.05, tip - tipBud * 1.1);
+          segs.push(makeSeg(bx, 0, bx + dirX * tipBud, dirY * tipBud, 0.016, 0.92));
+          segs.push(makeSeg(tip, 0, bx + dirX * tipBud, dirY * tipBud, 0.014, 0.85));
+        }
+
+        // 3. Primary side branches + secondary twigs + tertiary frost-rime
+        const sides = cfg.sides;
+        const seamSlope = Math.tan(halfSector);
+
+        for (let n = 0; n < sides; n++) {
+          const frac = sides > 1 ? n / (sides - 1) : 0;
+          const ub = 0.21 + (cfg.reach - 0.34) * frac;
+          if (tip <= ub) continue;
+
+          // Tapered max branch length, gently bounded before crossing the seam
+          const naturalTop = (0.39 - 0.25 * frac) * (cfg.sides > 7 ? 1.06 : 1.0);
+          const seamCap = Math.max(0.11, ub * seamSlope * 1.18);
+          const targetLen = Math.min(naturalTop, seamCap);
+          const growLocal = smooth((tip - ub) / 0.32);
+          const ell = targetLen * growLocal;
+          if (ell < 0.015) continue;
+
+          branchCount++;
+          const ex = ub + dirX * ell;
+          const ey = dirY * ell;
+          const bWidth = 0.021 - 0.005 * frac;
+          segs.push(makeSeg(ub, 0, ex, ey, bWidth, 0.94));
+
+          // Delicate crystal bud at each mature branch tip
+          if (cfg.detail >= 2 && ell > 0.09) {
+            const bud = ell * 0.22;
+            segs.push(makeSeg(ex - dirX * bud * 0.7, ey - dirY * bud * 0.7, ex + bud * 0.45, ey, 0.012, 0.72));
+          }
+
+          // Secondary twigs along the primary branch
+          const twigFracs = cfg.detail >= 3 ? [0.28, 0.54, 0.78] : [0.40, 0.74];
+          for (let ti = 0; ti < twigFracs.length; ti++) {
+            const fr = twigFracs[ti];
+            const twigGrowth = smooth((growLocal - fr * 0.72) / 0.34);
+            if (twigGrowth <= 0.02) continue;
+
+            const rx = ub + dirX * ell * fr;
+            const ry = dirY * ell * fr;
+            const tLen = 0.38 * ell * (1.28 - fr) * twigGrowth;
+            if (tLen < 0.012) continue;
+
+            twigCount += 2;
+            // Forward twig (parallel to main arm)
+            const fx = rx + tLen;
+            const fy = ry;
+            segs.push(makeSeg(rx, ry, fx, fy, 0.0145, 0.84));
+
+            // Rearward twig (at 2 * branchAngle, e.g., 120° off main arm)
+            const lx = rx + backX * tLen * 0.92;
+            const ly = ry + backY * tLen * 0.92;
+            segs.push(makeSeg(rx, ry, lx, ly, 0.0145, 0.80));
+
+            // 3rd generation micro-needles / frost rime barbs
+            if (cfg.detail >= 3 && tLen > 0.045 && ti < 2) {
+              const mRoot = 0.55;
+              const mx = rx + tLen * mRoot;
+              const my = ry;
+              const mLen = tLen * 0.42 * smooth((twigGrowth - 0.35) / 0.55);
+              if (mLen > 0.01) {
+                rimeCount += 2;
+                segs.push(makeSeg(mx, my, mx + dirX * mLen, my + dirY * mLen, 0.011, 0.68));
+                segs.push(makeSeg(mx, my, mx + dirX * mLen, my - dirY * mLen, 0.011, 0.64));
+              }
+            }
+          }
+        }
+
+        // Chime softly when a new ring of branches emerges during growth
+        if (branchCount > lastBranchCountChimed && t > 0.3) {
+          playChime(branchCount + 1, 0.04, 1.5);
+          lastBranchCountChimed = branchCount;
+        }
+
+        return {
+          tip,
+          growthK,
+          segs,
+          sector,
+          halfSector,
+          stats: {
+            branches: branchCount * cfg.arms,
+            twigs: twigCount * cfg.arms * 2,
+            rime: rimeCount * cfg.arms * 2
+          }
+        };
+      }
+
+      // Fast squared distance from point (px, py) to segment
+      function segDistSq(px, py, s, unclipped) {
+        if (!unclipped) {
+          if (px < s.minX || px > s.maxX || py < s.minY || py > s.maxY) return 99;
+        }
+        let h = ((px - s.ax) * s.dx + (py - s.ay) * s.dy) * s.invLenSq;
+        if (!unclipped) {
+          if (h < 0) h = 0;
+          else if (h > 1) h = 1;
+        }
+        const ex = px - s.ax - h * s.dx;
+        const ey = py - s.ay - h * s.dy;
+        return ex * ex + ey * ey;
+      }
+
+      // ---- Main Frame Renderer
+      let simTime = 0;
+      let paused = false;
+      let lastTime = performance.now();
+      let fpsSmooth = 60;
+      let lastHudTick = 0;
+
+      function render(t) {
+        const fadeIn = smooth(t / 1.1);
+        const breathe = 1 + 0.018 * Math.sin(t * 0.48);
+        const spin = cfg.spinSpeed * t;
+        const unclipped = cfg.unclipped;
+
+        const geom = buildCrystalGeometry(t);
+        const { tip, growthK, segs, sector, halfSector, stats } = geom;
+        const segLen = segs.length;
+
+        // Clean active ripples
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          if (t - ripples[i].t0 > 2.4) ripples.splice(i, 1);
+        }
+
+        const offsetX = (W - COLS * CW) * 0.5;
+        const offsetY = (H - ROWS * CH) * 0.5;
+
+        sharpCtx.clearRect(0, 0, W, H);
+
+        // 1. Evaluate folded crystal distance field across every ASCII cell
+        const invTip = 1 / Math.max(tip, 0.001);
+        const timeStep = Math.floor(t * 4.2);
+
+        for (let row = 0; row < ROWS; row++) {
+          const rowOff = row * COLS;
+          const py = offsetY + (row + 0.5) * CH;
+
+          for (let col = 0; col < COLS; col++) {
+            const idx = rowOff + col;
+            const wx = wxArr[idx];
+            const wy = wyArr[idx];
+            const rRaw = Math.hypot(wx, wy);
+
+            // Fast outer culling when clipped (still allow ambient twinkling dust!)
+            const r = rRaw * breathe;
+            let lum = 0;
+            let prismBoost = 0;
+            let inPrimarySlice = false;
+
+            if (unclipped || r < cfg.reach + 0.22) {
+              const th = Math.atan2(wy, wx) - spin;
+              const thFull = modPos(th, TAU);
+              inPrimarySlice = thFull <= halfSector;
+
+              const a = modPos(th, sector);
+              const f1 = a < sector - a ? a : sector - a; // [0 .. halfSector]
+              const f2 = sector - f1;                     // angle to neighboring arm
+
+              const u1 = r * Math.cos(f1);
+              const v1 = r * Math.sin(f1);
+              const u2 = r * Math.cos(f2);
+              const v2 = r * Math.sin(f2);
+
+              // Main arm distance (tapered Gaussian + sharp bright inner crystal ridge)
+              let hArm = u1 * invTip;
+              if (!unclipped) {
+                if (hArm < 0) hArm = 0;
+                else if (hArm > 1) hArm = 1;
+              }
+              const exArm = u1 - hArm * tip;
+              const dArmSq = exArm * exArm + v1 * v1;
+              const wArm = 0.026 - 0.009 * Math.min(1, r / cfg.reach);
+              const armLum = Math.exp(-dArmSq / (wArm * wArm));
+              const ridgeLum = 0.52 * Math.exp(-dArmSq / (0.0085 * 0.0085));
+              lum = armLum > ridgeLum ? armLum : ridgeLum;
+
+              // Evaluate all branches, twigs, rime needles & crystal facets
+              for (let s = 0; s < segLen; s++) {
+                const seg = segs[s];
+                const d1 = segDistSq(u1, v1, seg, unclipped);
+                const d2 = segDistSq(u2, v2, seg, unclipped);
+                const dSq = d1 < d2 ? d1 : d2;
+                if (dSq < 0.025 || unclipped) {
+                  const b = seg.weight * Math.exp(-dSq * seg.invSigSq);
+                  if (b > lum) lum = b;
+                }
+              }
+
+              // Hexagonal central hub & nested crystal plates (exact polygon metric from video)
+              const hexR = r * Math.cos(halfSector - f1);
+              const ring1 = Math.exp(-Math.pow((hexR - 0.145) / 0.014, 2));
+              const ring2 = Math.exp(-Math.pow((hexR - 0.075) / 0.011, 2));
+              const core = (0.34 + 0.25 * cfg.plates) * (hexR < 0.145 ? (0.62 + 0.38 * Math.cos(34 * hexR)) : 0);
+              const plateFill = cfg.plates > 0.5 && hexR < 0.36 * growthK
+                ? 0.22 * cfg.plates * (0.7 + 0.3 * Math.cos(28 * hexR - t * 2))
+                : 0;
+
+              if (ring1 * 0.88 > lum) lum = ring1 * 0.88;
+              if (ring2 * 0.72 > lum) lum = ring2 * 0.72;
+              if (core > lum) lum = core;
+              if (plateFill > lum) lum = plateFill;
+
+              // Outward rolling specular glint wave along the arms
+              if (lum > 0.02) {
+                const glint = 0.82 + 0.22 * Math.sin(13.0 * r - 2.9 * t);
+                lum = clamp(lum * 1.28, 0, 1) * glint;
+
+                // Click-triggered prism shockwave ripples
+                for (let ri = 0; ri < ripples.length; ri++) {
+                  const age = t - ripples[ri].t0;
+                  const waveR = age * 0.88;
+                  const distWave = Math.abs(r - waveR);
+                  if (distWave < 0.12) {
+                    const pulse = Math.exp(-Math.pow(distWave / 0.048, 2)) * (1 - age / 2.4);
+                    lum = Math.min(1, lum + pulse * 0.65);
+                    prismBoost = Math.max(prismBoost, pulse * 0.95);
+                  }
+                }
+
+                // Interactive pointer prism flashlight sheen
+                if (pointer.active) {
+                  const mdx = wx - pointer.wx;
+                  const mdy = wy - pointer.wy;
+                  const mdSq = mdx * mdx + mdy * mdy;
+                  if (mdSq < 0.25) {
+                    const sheen = Math.exp(-mdSq / 0.075);
+                    lum = Math.min(1, lum + sheen * 0.38);
+                    prismBoost = Math.max(prismBoost, sheen * 0.85);
+                  }
+                }
+              }
+
+              // Subtle golden wedge borders when 30° Slice Inspector is enabled
+              if (cfg.showSlice && r < cfg.reach + 0.05) {
+                const edgeDist1 = Math.abs(Math.sin(thFull)) * r;
+                const edgeDist2 = Math.abs(Math.sin(thFull - halfSector)) * r;
+                const onRay = (thFull < 0.08 || Math.abs(thFull - halfSector) < 0.08) &&
+                              (edgeDist1 < 0.011 || edgeDist2 < 0.011);
+                if (onRay && lum < 0.35) {
+                  lum = 0.35;
+                  inPrimarySlice = true;
+                }
+              }
+            }
+
+            lum *= fadeIn;
+
+            // Render crystal character or ambient twinkling starlight dust
+            if (lum > 0.055) {
+              const h = hashArr[idx];
+              const drawLum = cfg.showSlice && !inPrimarySlice ? lum * 0.22 : lum;
+              const tier = clamp(Math.floor(drawLum * LEVELS.length), 0, LEVELS.length - 1);
+              const pool = LEVELS[tier];
+              const ch = pool[(h + timeStep + (h % 7)) % pool.length];
+
+              const lutIdx = clamp(Math.floor(drawLum * 63), 0, 63);
+              if (cfg.showSlice && inPrimarySlice) {
+                sharpCtx.fillStyle = goldLUT[lutIdx];
+              } else if (prismBoost > 0.38) {
+                sharpCtx.fillStyle = prismLUT[lutIdx];
+              } else {
+                sharpCtx.fillStyle = mainLUT[lutIdx];
+              }
+
+              const px = offsetX + (col + 0.5) * CW;
+              sharpCtx.fillText(ch, px, py);
+            } else if (dustMask[idx]) {
+              const tw = 0.5 + 0.5 * Math.sin(t * dustFreq[idx] + dustPhase[idx]);
+              const dLum = (0.12 + 0.24 * tw * tw) * fadeIn;
+              sharpCtx.fillStyle = mainLUT[clamp(Math.floor(dLum * 63), 0, 63)];
+              const px = offsetX + (col + 0.5) * CW;
+              sharpCtx.fillText(tw > 0.88 ? "+" : ".", px, py);
+            }
+          }
+        }
+
+        // 2. Parallax falling snowfall with gentle wind & cursor swirl
+        for (let i = 0; i < snowFlakes.length; i++) {
+          const sf = snowFlakes[i];
+          const ySpan = worldHalfH * 2.3;
+          const xSpan = worldHalfW * 2.3;
+
+          let sy = modPos(sf.y + sf.vy * t + worldHalfH * 1.15, ySpan) - worldHalfH * 1.15;
+          let sx = sf.x + Math.sin(t * sf.swayFreq + sf.phase) * sf.swayAmp;
+
+          // Gentle swirl around pointer
+          if (pointer.active) {
+            const dx = sx - pointer.wx;
+            const dy = sy - pointer.wy;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < 0.22 && d2 > 1e-5) {
+              const push = (0.22 - d2) * 0.45;
+              sx += (dx - dy * 0.5) * push;
+              sy += (dy + dx * 0.5) * push;
+            }
+          }
+
+          sx = modPos(sx + worldHalfW * 1.15, xSpan) - worldHalfW * 1.15;
+          const screenX = W * 0.5 + sx * worldScale;
+          const screenY = H * 0.5 + sy * worldScale;
+          if (screenX < 0 || screenX > W || screenY < 0 || screenY > H) continue;
+
+          const flakeLum = (0.28 + 0.52 * sf.depth) * fadeIn;
+          sharpCtx.fillStyle = mainLUT[clamp(Math.floor(flakeLum * 63), 0, 63)];
+          sharpCtx.fillText(sf.ch, screenX, screenY);
+        }
+
+        // 3. Multi-pass additive bloom + deep winter vignette backdrop
+        glowACtx.clearRect(0, 0, glowA.width, glowA.height);
+        glowACtx.drawImage(sharpCanvas, 0, 0, glowA.width, glowA.height);
+
+        glowBCtx.clearRect(0, 0, glowB.width, glowB.height);
+        glowBCtx.drawImage(glowA, 0, 0, glowB.width, glowB.height);
+
+        const bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.5, 20, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+        bgGrad.addColorStop(0, "#081426");
+        bgGrad.addColorStop(0.55, "#040914");
+        bgGrad.addColorStop(1, "#020408");
+
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.drawImage(sharpCanvas, 0, 0);
+
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = 0.62;
+        ctx.drawImage(glowA, 0, 0, W, H);
+        ctx.globalAlpha = 0.44;
+        ctx.drawImage(glowB, 0, 0, W, H);
+        ctx.globalAlpha = 1.0;
+        ctx.globalCompositeOperation = "source-over";
+
+        return { growthK, stats };
+      }
+
+      // ---- UI Wiring
+      const presetSelect = document.getElementById("presetSelect");
+      const paletteSelect = document.getElementById("paletteSelect");
+      const slArms = document.getElementById("slArms");
+      const slAngle = document.getElementById("slAngle");
+      const slSides = document.getElementById("slSides");
+      const slDetail = document.getElementById("slDetail");
+      const valArms = document.getElementById("valArms");
+      const valAngle = document.getElementById("valAngle");
+      const valSides = document.getElementById("valSides");
+      const valDetail = document.getElementById("valDetail");
+      const btnSlice = document.getElementById("btnSlice");
+      const btnAudio = document.getElementById("btnAudio");
+      const btnReplay = document.getElementById("btnReplay");
+      const btnPause = document.getElementById("btnPause");
+      const btnSave = document.getElementById("btnSave");
+
+      function syncSliders() {
+        slArms.value = cfg.arms;
+        slAngle.value = cfg.angle;
+        slSides.value = cfg.sides;
+        slDetail.value = cfg.detail;
+        valArms.textContent = cfg.arms;
+        valAngle.textContent = `${cfg.angle}°`;
+        valSides.textContent = cfg.sides;
+        valDetail.textContent = cfg.detail;
+        btnSlice.textContent = `${Math.round(180 / cfg.arms)}° Slice`;
+        document.querySelector(".hud-tl strong").textContent =
+          `ASCII CRYSTAL ENGINE · 1 slice folded ${cfg.arms * 2} ways`;
+      }
+
+      function regrow() {
+        simTime = 0;
+        lastBranchCountChimed = 0;
+        ripples.length = 0;
+        playChime(0, 0.05, 1.8);
+      }
+
+      presetSelect.addEventListener("change", () => {
+        Object.assign(cfg, PRESETS[presetSelect.value]);
+        syncSliders();
+        regrow();
+      });
+
+      paletteSelect.addEventListener("change", () => {
+        cfg.palette = paletteSelect.value;
+        rebuildPalettes();
+      });
+
+      slArms.addEventListener("input", () => { cfg.arms = +slArms.value; syncSliders(); });
+      slAngle.addEventListener("input", () => { cfg.angle = +slAngle.value; syncSliders(); });
+      slSides.addEventListener("input", () => { cfg.sides = +slSides.value; syncSliders(); });
+      slDetail.addEventListener("input", () => { cfg.detail = +slDetail.value; syncSliders(); });
+
+      btnSlice.addEventListener("click", () => {
+        cfg.showSlice = !cfg.showSlice;
+        btnSlice.classList.toggle("active", cfg.showSlice);
+      });
+
+      btnAudio.addEventListener("click", () => {
+        cfg.audioOn = !cfg.audioOn;
+        btnAudio.classList.toggle("active", cfg.audioOn);
+        btnAudio.textContent = cfg.audioOn ? "Sound: On" : "Sound: Off";
+        if (cfg.audioOn) playChime(4, 0.06, 1.8);
+      });
+
+      btnReplay.addEventListener("click", regrow);
+
+      function togglePause() {
+        paused = !paused;
+        btnPause.classList.toggle("active", paused);
+        btnPause.textContent = paused ? "Resume" : "Pause";
+      }
+      btnPause.addEventListener("click", togglePause);
+
+      function saveShot() {
+        const a = document.createElement("a");
+        a.download = `ascii_crystal_${cfg.palette}_${Date.now()}.png`;
+        a.href = stage.toDataURL("image/png");
+        a.click();
+      }
+      btnSave.addEventListener("click", saveShot);
+
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Space") { e.preventDefault(); togglePause(); }
+        else if (e.key === "r" || e.key === "R") regrow();
+        else if (e.key === "s" || e.key === "S") saveShot();
+        else if (e.key === "h" || e.key === "H") document.body.classList.toggle("hidden-ui");
+      });
+
+      window.addEventListener("resize", setupGrid);
+
+      // ---- Loop
+      setupGrid();
+      syncSliders();
+
+      function tick(now) {
+        const dt = Math.min((now - lastTime) * 0.001, 0.05);
+        lastTime = now;
+        if (dt > 0) fpsSmooth = fpsSmooth * 0.92 + (1 / dt) * 0.08;
+
+        if (!paused) {
+          simTime += dt;
+          const { growthK, stats } = render(simTime);
+
+          if (now - lastHudTick > 110) {
+            const dot = Math.floor(simTime * 2) % 2 === 0 ? "●" : " ";
+            hudMeta.textContent =
+              `growth ${Math.round(growthK * 100)}% · branches ${stats.branches} · twigs ${stats.twigs} · rime ${stats.rime}`;
+            hudRight.innerHTML = `${dot} t ${simTime.toFixed(2).padStart(5, "0")}s<br />${Math.round(fpsSmooth)} fps · ${COLS}×${ROWS}`;
+            lastHudTick = now;
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

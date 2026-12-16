@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Black Hole, a browser remake</title>
+<style>body{margin:0;background:#030207;color:#b9afc4;font:14px ui-monospace,Menlo,monospace;text-align:center}canvas{width:100%;max-width:900px;touch-action:none;display:block;margin:auto}button,a,label{color:#ffdea8;background:none;border:1px solid #4a3040;padding:8px 12px;margin:4px;font:inherit;display:inline-block}</style></head><body>
+<canvas id="c" width="900" height="800" aria-label="ASCII black hole animation"></canvas>
+<div><button id="p">Pause</button><button id="r">Restart</button><button id="f">Flare</button><button id="s">Save image</button><label>Tilt <input id="tilt" type="range" min="-45" max="45" value="17"></label><label>View angle <input id="inc" type="range" min="5" max="60" value="12"></label></div>
+<p>Drag to look around. Space pauses, R restarts.<br>Remake of Black Hole by JIN2 (@jin_22ee), for personal use. <a href="../../../index.html">All works</a></p>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d'),$=i=>document.getElementById(i);
+const W=128,H=72*1,CW=900/W,CH=800/H,R=.11,FL=7.8;
+let t=0,last=0,paused=false,flare=-9,drag=null;
+const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
+const hash=(x,y)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n)};
+const pools=['.:;!il','rtcvxz=+','aeou0{}<>','08B$#&%Q'];
+function gas(a,rho,time){const l=Math.log(rho/R),ph=a-Math.pow(rho/(1.55*R),-1.5)*time*.45;
+ return .55+.3*Math.sin(46*l+.9*Math.sin(ph+3*l))+.15*Math.sin(105*l+2*ph)+.12*Math.sin(3*ph-7*l)}
+function draw(){
+ g.globalCompositeOperation='source-over';g.fillStyle='rgba(3,2,7,.55)';g.fillRect(0,0,900,800);
+ g.font='bold '+(CH+1)+'px ui-monospace,monospace';g.textAlign='center';g.textBaseline='middle';
+ const tl=$('tilt').value*Math.PI/180,cam=ease((t-FL+.3)/2.6),inc=$('inc').value/100+.09*cam,zoom=1+.2*cam;
+ const ring=ease((t-.3)/2.2),on=ease((t-5)/2.8),boost=Math.exp(-(((t-FL)/.22)**2))+Math.exp(-(((t-flare)/.3)**2));
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+  const X=((i+.5)/W-.5)*1.125/zoom,Y=((j+.5)/H-.5)/zoom,r=Math.hypot(X,Y),ang=Math.atan2(Y,X);
+  const u=X*Math.cos(tl)+Y*Math.sin(tl),v=-X*Math.sin(tl)+Y*Math.cos(tl),rho=Math.hypot(u,v/inc);
+  let disk=0;
+  if(rho>1.55*R&&rho<5.4*R)disk=1.5*ease((rho-1.55*R)/(.25*R))*ease((5.4*R-rho)/(2.2*R))*gas(Math.atan2(v/inc,u),rho,t)*(1.55*R/rho)*(1-.25*u/rho)*on;
+  const top=.5-.5*Math.sin(ang-tl),side=Math.abs(Math.cos(ang-tl))**10,o=r-1.1*R;
+  const band=Math.exp(-((Math.max(o,0)/(R*(.2+.24*top+.45*side)))**2)-(Math.min(o,0)/(.2*R))**2);
+  const halo=band>.02?1.2*band*gas(ang-tl,1.55*R+Math.max(r-R,0)*2.6,t)*(.5+.8*top)*on:0;
+  const edge=Math.exp(-(((r-1.02*R)/(.045*R))**2))*ease((ring*1.08-((ang+Math.PI/2+6.2832)%6.2832)/6.2832)/.08);
+  let heat=Math.max(edge,halo,disk);
+  if(r<.97*R)heat=v>0?disk:0;
+  heat*=1+1.4*boost;
+  const since=t-Math.max(t>=flare&&flare>0?flare:FL,0);
+  if(since>0&&r>R)heat=Math.max(heat,.9*Math.exp(-(((r-R-since*.55)/.02)**2)-since/.5));
+  const x=(i+.5)*CW,y=(j+.5)*CH,n=hash(i,j);
+  if(heat>.07){
+   const p=pools[Math.min(3,heat*3.6|0)];
+   let ch=p[(n*97+rho*60|0)%p.length];
+   if(edge>.25&&edge>=disk&&edge>=halo)ch='-\\|/'[Math.round(((ang+Math.PI/2+6.2832)%Math.PI)/(Math.PI/4))%4];
+   const col=heat<.2?'242,78,20':heat<.45?'255,124,34':heat<.75?'255,172,78':'255,222,168';
+   g.fillStyle=`rgba(${col},${clamp(.3+heat)})`;g.fillText(ch,x,y);
+  }else if(r>R&&n<.004){g.fillStyle=`rgba(220,228,255,${.5+.3*Math.sin(t+n*9000)})`;g.fillText(n<.001?'+':'.',x,y)}
+ }
+ g.globalCompositeOperation='lighter';g.globalAlpha=.45;g.filter='blur(7px)';g.drawImage(c,0,0);g.filter='none';g.globalAlpha=1;
+}
+function loop(ms){const d=Math.min((ms-last)/1000,.066);last=ms;if(!paused){t+=d;if(t>20){t=0;flare=-9}}draw();requestAnimationFrame(loop)}
+function pause(){paused=!paused;$('p').textContent=paused?'Play':'Pause'}
+function restart(){t=0;flare=-9}
+$('p').onclick=pause;$('r').onclick=restart;$('f').onclick=()=>{flare=t=Math.max(t,8)};
+$('s').onclick=()=>{const a=document.createElement('a');a.download='black-hole.png';a.href=c.toDataURL();a.click()};
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();pause()}if(e.key==='r')restart()});
+c.onpointerdown=e=>{drag=[e.clientX,e.clientY,+$('tilt').value,+$('inc').value];c.setPointerCapture(e.pointerId)};
+c.onpointermove=e=>{if(drag){$('tilt').value=drag[2]+(e.clientX-drag[0])/5;$('inc').value=drag[3]+(e.clientY-drag[1])/6}};
+c.onpointerup=c.onpointercancel=()=>drag=null;
+if(matchMedia('(prefers-reduced-motion:reduce)').matches){t=12;pause()}
+requestAnimationFrame(loop);
+</script></body></html>

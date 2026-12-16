@@ -1,0 +1,70 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Night Tide, a browser remake</title>
+<style>body{margin:0;background:#02040a;color:#aab8d0;font:14px ui-monospace,Menlo,monospace;text-align:center}canvas{width:100%;max-width:900px;display:block;margin:auto;touch-action:manipulation;cursor:pointer}button,label{color:#eceef0;background:none;border:1px solid #28466e;padding:8px 12px;margin:4px;font:inherit;display:inline-block}a{color:#c4ced9}</style></head><body>
+<canvas id="c" width="900" height="800" aria-label="ASCII waves breaking on a beach at night"></canvas>
+<div><button id="p">Pause</button><button id="r">Restart</button><button id="w">Send a wave</button><button id="s">Save image</button><label>Swell <input id="sw" type="range" min="0" max="200" value="100"></label><label>Seconds between waves <input id="per" type="range" min="1.5" max="6" step=".5" value="2.5"></label></div>
+<p>Tap the sea to send a wave. Space pauses, R restarts.<br>Remake of Night Tide by JIN2 (@jin_22ee), for personal use. <a href="../../../index.html">All works</a></p>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d'),$=i=>document.getElementById(i);
+const W=130,H=88,CW=900/W,CH=800/H,HZ=-.28,EYE=.3,SHORE=.47;
+const COL=['20,34,64','28,50,92','40,72,122','62,100,152','98,136,182','146,176,210'],pools=['.:;1il!','rtcvxz=+','aeou0{}<>','08B$#&%Q'];
+const SW=[[.045,1.7,-.05],[.032,1.1,.3],[.03,.65,.1],[.02,.43,-.45],[.014,.28,.6],[.009,.18,-.2],[.005,.09,1]];
+let t=0,last=0,paused=false,next=0,waves=[];
+const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
+const hash=(x,y)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n)};
+const noise=(x,y,s)=>(Math.sin(7.1*x+3.3*Math.sin(5.3*y+s)+s)+Math.sin(11.3*y-4.7*x+2*s)+.6*Math.sin(17*x+13*y-s))/2.6;
+function send(start=t){waves.push({t0:start,size:.55+Math.random()*.6,tilt:Math.random()*1.4-.7,bend:Math.random()*2-1,seed:Math.random()*20})}
+function put(ch,x,y,rgb,a){g.fillStyle=`rgba(${rgb},${a})`;g.fillText(ch,x,y)}
+function draw(){
+ g.globalCompositeOperation='source-over';g.fillStyle='rgba(2,4,10,.55)';g.fillRect(0,0,900,800);
+ g.font=(CH+2)+'px ui-monospace,monospace';g.textAlign='center';g.textBaseline='middle';
+ const amp=$('sw').value/100;
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+  const X=((i+.5)/W-.5)*1.125,Y=(j+.5)/H-.5,x=(i+.5)*CW,y=(j+.5)*CH,n=hash(i,j);
+  if(Y<=HZ){if(n<.004&&Y<HZ-.04)put(n<.001?'+':'.',x,y,'170,180,205',.5+.3*Math.sin(t+n*7000));continue}
+  const z=EYE/Math.max(Y-HZ,.001),xw=X*z,sea=z>=SHORE;
+  let slope=0,h=0,foam=0,lip=0,wet=0;
+  for(const[a,len,ang]of SW){
+   const k=6.283/len,keep=Math.exp(-((k*z*z/EYE/H/1.4)**2));
+   const ph=k*(Math.sin(ang)*xw-Math.cos(ang)*z)-Math.sqrt(9.8*k)/8*t+3.7*len;
+   slope-=a*amp*k*keep*Math.cos(ph)*Math.cos(ang);h+=a*amp*keep*Math.sin(ph);
+  }
+  for(const q of waves){
+   const age=t-q.t0+q.tilt*X+q.bend*X*X*.6+.1*Math.sin(5*X+q.seed);
+   if(age<0||age>10)continue;
+   const zb=.78+(1.15-q.size)*.5,ts=4*(2.4-zb)/1.62,since=age-ts;
+   const u=clamp((since-2)/3),reach=.09+.025*Math.sin(2.3*xw+q.seed);
+   const front=since<0?2.4-(2.4-zb)*age/ts:since<2?zb-(zb-SHORE)*(1-(1-since/2)**2):SHORE-reach*4*u*(1-u);
+   const d=z-front;
+   if(since<.3){const w=d<0?.05:.16,b=.09*q.size*(age/ts)**2*Math.exp(-((d/w)**2));slope-=b*2*d/(w*w);h+=b;
+    if(Math.abs(d)<.012+.01*q.size&&age>ts*.55)lip=Math.max(lip,age/ts)}
+   else{
+    const tear=ease((noise(9*xw+noise(4*xw,15*z,q.seed),50*z,q.seed)+.75-since/5)/.5);
+    const trail=d>-.012&&d<.05+.12*ease(since/1.5)?(1-clamp(d/.18))*(.35+.65*tear)+Math.exp(-((d/.014)**2)):0;
+    foam=Math.max(foam,trail*(1-ease((since-4)/1.5))*(.6+.4*q.size));
+    if(!sea&&since>2){wet=Math.max(wet,z>SHORE-reach?Math.exp(-Math.max(since-5,0)/2.5):0)}
+   }
+  }
+  if(foam>.4+.2*n){const p=pools[Math.min(3,Math.max(1,foam*3|0))];put(p[(n*97+t*2|0)%p.length],x,y,'222,230,240',clamp(.5+.5*foam))}
+  else if(lip)put('~',x,y,'196,206,218',clamp(lip));
+  else if(sea){
+   const face=clamp((-slope+.12)*3),far=1-ease((Y-HZ)/.25);
+   let lum=clamp(.1+.55*face*face+2*h+.3*far*face+.07*Math.sin(n*977+t*(2.5+4*n)));
+   const tw=Math.sin(n*431+t*(3+7*n)+40*h);
+   if(lum>.3&&tw>.93)put(n<.5?'*':'+',x,y,'236,238,240',.9);
+   else if(lum>.07){const p=pools[Math.min(3,lum*3.6|0)];put(p[(n*97+.6*t+60*h|0)%p.length|0]||p[0],x,y,COL[Math.min(5,lum*6|0)],clamp(.35+lum))}
+  }else if(n<.08+.15*wet)put(n<.03?':':',',x,y,'86,84,98',.6+.4*wet);
+ }
+ g.globalCompositeOperation='lighter';g.globalAlpha=.4;g.filter='blur(6px)';g.drawImage(c,0,0);g.filter='none';g.globalAlpha=1;
+}
+function step(d){t+=d;if(t>=next){send();next=t+ +$('per').value}waves=waves.filter(q=>t-q.t0<12)}
+function loop(ms){const d=Math.max(0,Math.min((ms-last)/1000,.066));last=ms;if(!paused){step(d);draw()}requestAnimationFrame(loop)}
+function restart(){t=0;next=0;waves=[];for(let s=-7.5;s<0;s+=2.5)send(s);step(0);draw()}
+function pause(){paused=!paused;$('p').textContent=paused?'Play':'Pause'}
+$('p').onclick=pause;$('r').onclick=restart;
+$('w').onclick=c.onclick=()=>{send();if(paused)pause()};
+$('per').oninput=()=>next=t+ +$('per').value;
+$('s').onclick=()=>{const a=document.createElement('a');a.download='night-tide.png';a.href=c.toDataURL();a.click()};
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();pause()}if(e.key==='r')restart()});
+restart();if(matchMedia('(prefers-reduced-motion:reduce)').matches)pause();
+requestAnimationFrame(loop);
+</script></body></html>

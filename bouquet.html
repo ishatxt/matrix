@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spinning Bouquet</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #040406;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+  <script>
+    (() => {
+      const TAU = Math.PI * 2;
+      const RAMP = " .,:;-=+*#%@";
+
+      const stage = document.getElementById("stage");
+      const ctx = stage.getContext("2d");
+
+      const sharp = document.createElement("canvas");
+      const sctx = sharp.getContext("2d");
+
+      const glowA = document.createElement("canvas");
+      const gactx = glowA.getContext("2d");
+
+      const glowB = document.createElement("canvas");
+      const gbctx = glowB.getContext("2d");
+
+      const pts = [];
+      const nrms = [];
+      const cols = [];
+      const parts = [];
+
+      function pushPt(px, py, pz, nx, ny, nz, r, g, b, partId) {
+        const m = Math.hypot(nx, ny, nz) || 1;
+        pts.push(px, py, pz);
+        nrms.push(nx / m, ny / m, nz / m);
+        cols.push(r, g, b);
+        parts.push(partId);
+      }
+
+      function cross(a, b) {
+        return [
+          a[1] * b[2] - a[2] * b[1],
+          a[2] * b[0] - a[0] * b[2],
+          a[0] * b[1] - a[1] * b[0]
+        ];
+      }
+
+      function norm(v) {
+        const m = Math.hypot(v[0], v[1], v[2]) || 1;
+        return [v[0] / m, v[1] / m, v[2] / m];
+      }
+
+      function basisFromUp(dir) {
+        const up = norm(dir);
+        const ref = Math.abs(up[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0];
+        const right = norm(cross(ref, up));
+        const fwd = cross(up, right);
+        return { right, up, fwd };
+      }
+
+      const WAIST_Y = -0.44;
+      const BASE_Y = -0.96;
+      const DOME_Y = -0.14;
+      const DOME_R = 0.56;
+
+      const PALETTE = [
+        [255, 36, 74],
+        [255, 82, 138],
+        [238, 28, 62],
+        [255, 134, 174],
+        [255, 58, 92]
+      ];
+
+      const blooms = [{ tilt: 0, az: 0, color: PALETTE[0], scale: 0.25 }];
+      for (let i = 0; i < 5; i++) {
+        blooms.push({
+          tilt: 0.44,
+          az: (TAU * i) / 5 + 0.3,
+          color: PALETTE[(i + 1) % PALETTE.length],
+          scale: 0.23
+        });
+      }
+      for (let i = 0; i < 8; i++) {
+        blooms.push({
+          tilt: 0.86,
+          az: (TAU * i) / 8,
+          color: PALETTE[(i + 2) % PALETTE.length],
+          scale: 0.21
+        });
+      }
+
+      // Flowers & Stems
+      blooms.forEach((b, idx) => {
+        const dir = [
+          Math.sin(b.tilt) * Math.sin(b.az),
+          Math.cos(b.tilt),
+          Math.sin(b.tilt) * Math.cos(b.az)
+        ];
+        const center = [
+          dir[0] * DOME_R,
+          DOME_Y + dir[1] * DOME_R,
+          dir[2] * DOME_R
+        ];
+        const { right, up, fwd } = basisFromUp(dir);
+        const [cr, cg, cb] = b.color;
+        const partId = 10 + idx;
+
+        // Layered 3D rose cup
+        const layers = 5;
+        for (let l = 0; l < layers; l++) {
+          const lf = l / (layers - 1);
+          const stepsA = 46;
+          const stepsU = 5;
+          const phase = l * 1.18 + idx * 0.7;
+          for (let ia = 0; ia < stepsA; ia++) {
+            const a = (TAU * ia) / stepsA;
+            const lobe = 0.82 + 0.22 * Math.cos(5 * a + phase);
+            for (let iu = 0; iu < stepsU; iu++) {
+              const u = (iu + 0.4) / stepsU;
+              const rad = b.scale * (0.14 + 0.86 * lf) * (0.35 + 0.65 * u) * lobe;
+              const cup = b.scale * (0.58 * u * u - 0.16 * lf * u * u * u + 0.12 * (1 - lf));
+              const lx = Math.cos(a) * rad;
+              const ly = cup;
+              const lz = Math.sin(a) * rad;
+
+              const wx = center[0] + right[0] * lx + up[0] * ly + fwd[0] * lz;
+              const wy = center[1] + right[1] * lx + up[1] * ly + fwd[1] * lz;
+              const wz = center[2] + right[2] * lx + up[2] * ly + fwd[2] * lz;
+
+              const nx = right[0] * Math.cos(a) * 0.7 + up[0] * 0.65 + fwd[0] * Math.sin(a) * 0.7;
+              const ny = right[1] * Math.cos(a) * 0.7 + up[1] * 0.65 + fwd[1] * Math.sin(a) * 0.7;
+              const nz = right[2] * Math.cos(a) * 0.7 + up[2] * 0.65 + fwd[2] * Math.sin(a) * 0.7;
+
+              const tipBoost = 0.65 + 0.35 * u;
+              const pr = Math.min(255, Math.round(cr * tipBoost + 30 * u * lf));
+              const pg = Math.min(255, Math.round(cg * tipBoost + 24 * u * lf));
+              const pb = Math.min(255, Math.round(cb * tipBoost + 28 * u * lf));
+              pushPt(wx, wy, wz, nx, ny, nz, pr, pg, pb, partId);
+            }
+          }
+        }
+
+        // Stem from bottom through waist to flower base
+        const waistX = Math.sin(b.az) * 0.045;
+        const waistZ = Math.cos(b.az) * 0.045;
+        const endX = waistX * 2.1;
+        const endZ = waistZ * 2.1;
+
+        for (let s = 0; s < 34; s++) {
+          const u = s / 33;
+          let sx, sy, sz;
+          if (u < 0.38) {
+            const k = u / 0.38;
+            sx = endX + (waistX - endX) * k;
+            sy = BASE_Y + (WAIST_Y - BASE_Y) * k;
+            sz = endZ + (waistZ - endZ) * k;
+          } else {
+            const k = (u - 0.38) / 0.62;
+            const mx = center[0] * 0.35;
+            const my = (WAIST_Y + center[1]) * 0.5;
+            const mz = center[2] * 0.35;
+            const o = 1 - k;
+            sx = o * o * waistX + 2 * o * k * mx + k * k * center[0];
+            sy = o * o * WAIST_Y + 2 * o * k * my + k * k * (center[1] - 0.03);
+            sz = o * o * waistZ + 2 * o * k * mz + k * k * center[2];
+          }
+          for (let j = 0; j < 4; j++) {
+            const ja = (TAU * j) / 4;
+            const nx = Math.cos(ja), nz = Math.sin(ja);
+            pushPt(sx + nx * 0.011, sy, sz + nz * 0.011, nx, 0.2, nz, 64, 196, 92, 1);
+          }
+        }
+      });
+
+      // Outer Leaves
+      for (let i = 0; i < 8; i++) {
+        const a = (TAU * i) / 8 + 0.38;
+        const dx = Math.sin(a), dz = Math.cos(a);
+        const bx = dx * 0.44, by = -0.02, bz = dz * 0.44;
+        const sx = Math.cos(a), sz = -Math.sin(a);
+        for (let iu = 0; iu < 18; iu++) {
+          const u = iu / 17;
+          const half = 0.13 * Math.sin(u * Math.PI) * (1 - 0.25 * u);
+          for (let iw = -3; iw <= 3; iw++) {
+            const w = iw / 3;
+            const px = bx + dx * (u * 0.34) + sx * (w * half);
+            const py = by + 0.04 * u - 0.14 * u * u + 0.025 * w * w;
+            const pz = bz + dz * (u * 0.34) + sz * (w * half);
+            pushPt(px, py, pz, dx * 0.3, 0.9, dz * 0.3, 48, 178, 78, 2);
+          }
+        }
+      }
+
+      // Paper Collar Wrap
+      for (let ia = 0; ia < 96; ia++) {
+        const a = (TAU * ia) / 96;
+        const sa = Math.sin(a), ca = Math.cos(a);
+        const topY = 0.06 + 0.14 * Math.sin(a * 4) * 0.25;
+        for (let iv = 0; iv < 16; iv++) {
+          const v = iv / 15;
+          const rad = (0.085 + 0.50 * Math.pow(v, 0.78)) * (1 + 0.045 * v * Math.sin(8 * a));
+          const py = WAIST_Y + v * (topY - WAIST_Y);
+          pushPt(rad * sa, py, rad * ca, sa, 0.2, ca, 198, 206, 220, 3);
+        }
+      }
+
+      // Gold Ribbon Waist Band
+      for (let ia = 0; ia < 72; ia++) {
+        const a = (TAU * ia) / 72;
+        const sa = Math.sin(a), ca = Math.cos(a);
+        for (let iw = -2; iw <= 2; iw++) {
+          const py = WAIST_Y + iw * 0.012;
+          pushPt(0.098 * sa, py, 0.098 * ca, sa, 0.1, ca, 255, 196, 86, 4);
+        }
+      }
+
+      const N = parts.length;
+      const P = new Float32Array(pts);
+      const NR = new Float32Array(nrms);
+      const C = new Uint8Array(cols);
+      const K = new Int16Array(parts);
+
+      // Ambient Background Stars
+      const STARS = [];
+      for (let i = 0; i < 75; i++) {
+        const s1 = Math.sin(i * 12.9898) * 43758.5453;
+        const s2 = Math.sin(i * 78.233) * 43758.5453;
+        const s3 = Math.sin(i * 37.719) * 43758.5453;
+        STARS.push({
+          x: s1 - Math.floor(s1),
+          y: s2 - Math.floor(s2),
+          ph: (s3 - Math.floor(s3)) * TAU
+        });
+      }
+
+      let W = 0, H = 0, CW = 8, CH = 13, COLS = 0, ROWS = 0, TOTAL = 0;
+      let zBuf, pBuf, lBuf, rBuf, gBuf, bBuf;
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        stage.width = Math.floor(W * dpr);
+        stage.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        sharp.width = W;
+        sharp.height = H;
+        glowA.width = Math.max(64, Math.floor(W / 4));
+        glowA.height = Math.max(64, Math.floor(H / 4));
+        glowB.width = Math.max(32, Math.floor(W / 8));
+        glowB.height = Math.max(32, Math.floor(H / 8));
+
+        const targetCells = 9600;
+        const area = (W * H) / targetCells;
+        CW = Math.max(6, Math.min(11, Math.round(Math.sqrt(area / 1.7))));
+        CH = Math.round(CW * 1.7);
+        COLS = Math.max(40, Math.floor(W / CW));
+        ROWS = Math.max(24, Math.floor(H / CH));
+        TOTAL = COLS * ROWS;
+
+        sctx.font = `${Math.max(9, CH - 1)}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+        sctx.textAlign = "center";
+        sctx.textBaseline = "middle";
+
+        zBuf = new Float32Array(TOTAL);
+        pBuf = new Int16Array(TOTAL);
+        lBuf = new Float32Array(TOTAL);
+        rBuf = new Uint8Array(TOTAL);
+        gBuf = new Uint8Array(TOTAL);
+        bBuf = new Uint8Array(TOTAL);
+      }
+
+      window.addEventListener("resize", resize);
+      resize();
+
+      const KEY = norm([0.45, 0.78, 0.55]);
+      const EYE = [0, 0.92, 3.25];
+      const TARGET = [0, -0.14, 0];
+      const FWD = norm([TARGET[0] - EYE[0], TARGET[1] - EYE[1], TARGET[2] - EYE[2]]);
+      const RIGHT = norm(cross(FWD, [0, 1, 0]));
+      const UP = cross(RIGHT, FWD);
+
+      function edgeGlyph(gx, gy) {
+        const ax = Math.abs(gx), ay = Math.abs(gy);
+        if (ax + ay === 0) return "+";
+        if (ax > 2 * ay) return "|";
+        if (ay > 2 * ax) return gy > 0 ? "_" : "-";
+        return gx * gy > 0 ? "/" : "\\";
+      }
+
+      function render(ms) {
+        const t = ms * 0.001;
+        const yaw = t * 0.65;
+        const cy = Math.cos(yaw), sy = Math.sin(yaw);
+        const rim = norm([Math.sin(t * 0.9), 0.35, Math.cos(t * 0.9)]);
+
+        zBuf.fill(99);
+        pBuf.fill(-1);
+        lBuf.fill(0);
+
+        const aspect = W / Math.max(H, 1);
+        const focal = 2.65;
+
+        for (let i = 0; i < N; i++) {
+          const i3 = i * 3;
+          const ox = P[i3], oy = P[i3 + 1], oz = P[i3 + 2];
+          const wx = cy * ox + sy * oz;
+          const wy = oy;
+          const wz = -sy * ox + cy * oz;
+
+          const rx = wx - EYE[0], ry = wy - EYE[1], rz = wz - EYE[2];
+          const z = rx * FWD[0] + ry * FWD[1] + rz * FWD[2];
+          if (z <= 0.25) continue;
+
+          const x = rx * RIGHT[0] + ry * RIGHT[1] + rz * RIGHT[2];
+          const y = rx * UP[0] + ry * UP[1] + rz * UP[2];
+
+          const col = Math.floor((0.5 + (x / z) * focal * 0.5 / aspect) * COLS);
+          const row = Math.floor((0.5 - (y / z) * focal * 0.5) * ROWS);
+          if (col < 0 || col >= COLS || row < 0 || row >= ROWS) continue;
+
+          const idx = row * COLS + col;
+          if (z < zBuf[idx]) {
+            const onx = NR[i3], ony = NR[i3 + 1], onz = NR[i3 + 2];
+            const nx = cy * onx + sy * onz;
+            const ny = ony;
+            const nz = -sy * onx + cy * onz;
+
+            const diff = Math.max(0, Math.abs(nx * KEY[0] + ny * KEY[1] + nz * KEY[2]));
+            const sheen = Math.pow(Math.max(0, Math.abs(nx * rim[0] + ny * rim[1] + nz * rim[2])), 8);
+            const lum = Math.min(1.15, 0.34 + 0.56 * diff + 0.35 * sheen);
+
+            zBuf[idx] = z;
+            pBuf[idx] = K[i];
+            lBuf[idx] = lum;
+            rBuf[idx] = C[i3];
+            gBuf[idx] = C[i3 + 1];
+            bBuf[idx] = C[i3 + 2];
+          }
+        }
+
+        sctx.clearRect(0, 0, W, H);
+        const offX = (W - COLS * CW) * 0.5;
+        const offY = (H - ROWS * CH) * 0.5;
+
+        // Subtle background stars
+        for (let i = 0; i < STARS.length; i++) {
+          const st = STARS[i];
+          const tw = 0.2 + 0.55 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.1 + st.ph), 3);
+          const sc = Math.floor(st.x * COLS);
+          const sr = Math.floor(st.y * ROWS);
+          if (pBuf[sr * COLS + sc] >= 0) continue;
+          const v = Math.round(180 * tw);
+          sctx.fillStyle = `rgb(${v},${v},${Math.min(255, v + 30)})`;
+          sctx.fillText(tw > 0.62 ? "+" : ".", offX + (sc + 0.5) * CW, offY + (sr + 0.5) * CH);
+        }
+
+        // Draw ASCII bouquet with edge contours
+        for (let r = 0; r < ROWS; r++) {
+          const py = offY + (r + 0.5) * CH;
+          const rowOff = r * COLS;
+          for (let c = 0; c < COLS; c++) {
+            const idx = rowOff + c;
+            const p = pBuf[idx];
+            if (p < 0) continue;
+
+            const d = zBuf[idx];
+            let gx = 0, gy = 0, isEdge = false;
+            for (let dy = -1; dy <= 1; dy++) {
+              const nr = r + dy;
+              for (let dx = -1; dx <= 1; dx++) {
+                if (dx === 0 && dy === 0) continue;
+                const nc = c + dx;
+                let out = false;
+                if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) {
+                  out = true;
+                } else {
+                  const nIdx = nr * COLS + nc;
+                  const nb = pBuf[nIdx];
+                  if (nb < 0 || (nb !== p && zBuf[nIdx] > d + 0.08)) out = true;
+                }
+                if (out) {
+                  gx += dx;
+                  gy += dy;
+                  if (dx === 0 || dy === 0) isEdge = true;
+                }
+              }
+            }
+
+            const lum = Math.min(1, isEdge ? Math.max(0.8, lBuf[idx]) : lBuf[idx]);
+            const ch = isEdge
+              ? edgeGlyph(gx, gy)
+              : RAMP[Math.min(RAMP.length - 1, Math.floor(lum * (RAMP.length - 1)))];
+
+            const cr = Math.min(255, Math.round(rBuf[idx] * lum));
+            const cg = Math.min(255, Math.round(gBuf[idx] * lum));
+            const cb = Math.min(255, Math.round(bBuf[idx] * lum));
+            sctx.fillStyle = `rgb(${cr},${cg},${cb})`;
+            sctx.fillText(ch, offX + (c + 0.5) * CW, py);
+          }
+        }
+
+        // Additive double bloom
+        gactx.clearRect(0, 0, glowA.width, glowA.height);
+        gactx.drawImage(sharp, 0, 0, glowA.width, glowA.height);
+        gbctx.clearRect(0, 0, glowB.width, glowB.height);
+        gbctx.drawImage(glowA, 0, 0, glowB.width, glowB.height);
+
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = "#040406";
+        ctx.fillRect(0, 0, W, H);
+        ctx.drawImage(sharp, 0, 0);
+
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = 0.65;
+        ctx.drawImage(glowA, 0, 0, W, H);
+        ctx.globalAlpha = 0.4;
+        ctx.drawImage(glowB, 0, 0, W, H);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over";
+
+        requestAnimationFrame(render);
+      }
+
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>
